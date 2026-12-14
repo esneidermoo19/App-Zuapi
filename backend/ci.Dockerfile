@@ -1,3 +1,4 @@
+# Imagen para CI: ffmpeg + LibreOffice + dependencias de test preinstaladas.
 FROM python:3.12-slim
 
 RUN apt-get update \
