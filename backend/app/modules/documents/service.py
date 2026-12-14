@@ -1,0 +1,160 @@
+"""Logica de conversion de documentos: PDF a DOCX (pdf2docx) y DOCX a PDF (LibreOffice)."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import threading
+from pathlib import Path
+
+from fastapi import HTTPException, UploadFile
+
+from app.core.config import settings
+from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing
+
+ALLOWED_FORMATS = ("pdf", "docx")
+
+TARGET_BY_SOURCE = {"pdf": "docx", "docx": "pdf"}
+
+CHUNK_SIZE = 1024 * 1024
+
+
+def validate_source_extension(filename: str | None) -> str:
+    """Valida la extension del archivo subido y devuelve la extension normalizada."""
+    suffix = Path(filename or "").suffix.lower().lstrip(".")
+    if suffix not in ALLOWED_FORMATS:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "unsupported_format",
+                "message": (
+                    f"Formato de entrada no soportado: '{filename}'. "
+                    f"Permitidos: {', '.join(ALLOWED_FORMATS)}."
+                ),
+            },
+        )
+    return suffix
+
+
+def max_upload_bytes() -> int:
+    """Limite de tamano leido de la configuracion en cada peticion."""
+    return settings.max_upload_mb * 1024 * 1024
+
+
+def build_output_name(filename: str | None, target_format: str) -> str:
+    stem = Path(filename or "documento").stem
+    safe = "".join(char if char.isalnum() or char in "-_" else "_" for char in stem).strip("._")
+    return f"{safe or 'documento'}.{target_format}"
+
+
+def job_workdir(job_id: str) -> Path:
+    return Path(settings.storage_dir) / job_id
+
+
+def save_upload(file: UploadFile, job: JobRecord) -> Path:
+    """Guarda la subida en el storage aplicando el limite de tamano configurado."""
+    workdir = job_workdir(job.job_id)
+    workdir.mkdir(parents=True, exist_ok=True)
+    job.workdir = workdir
+    destination = workdir / f"input.{validate_source_extension(file.filename)}"
+    limit = max_upload_bytes()
+    written = 0
+    with destination.open("wb") as handle:
+        while chunk := file.file.read(CHUNK_SIZE):
+            written += len(chunk)
+            if written > limit:
+                handle.close()
+                shutil.rmtree(workdir, ignore_errors=True)
+                raise HTTPException(
+                    status_code=413,
+                    detail={
+                        "code": "file_too_large",
+                        "message": (
+                            f"El archivo supera el limite de {settings.max_upload_mb} MB."
+                        ),
+                    },
+                )
+            handle.write(chunk)
+    return destination
+
+
+def _convert_pdf_to_docx(source: Path, destination: Path) -> bool:
+    """Convierte un PDF a DOCX con pdf2docx. Devuelve True si el resultado es valido."""
+    from pdf2docx import Converter
+
+    converter = Converter(str(source))
+    try:
+        converter.convert(str(destination))
+    finally:
+        converter.close()
+    return destination.is_file() and destination.stat().st_size > 0
+
+
+def _find_libreoffice() -> str | None:
+    """Localiza el binario de LibreOffice (soffice) en el PATH o rutas habituales."""
+    binary = shutil.which("soffice") or shutil.which("libreoffice")
+    if binary:
+        return binary
+    for candidate in (
+        "C:/Program Files/LibreOffice/program/soffice.exe",
+        "C:/Program Files (x86)/LibreOffice/program/soffice.exe",
+        "/usr/bin/soffice",
+    ):
+        if Path(candidate).is_file():
+            return candidate
+    return None
+
+
+def _convert_docx_to_pdf(soffice: str, source: Path, destination: Path) -> bool:
+    """Convierte un DOCX a PDF con LibreOffice headless. Devuelve True si es valido."""
+    try:
+        completed = subprocess.run(
+            [
+                soffice,
+                "--headless",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                str(destination.parent),
+                str(source),
+            ],
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return False
+    produced = destination.parent / f"{source.stem}.pdf"
+    if completed.returncode != 0 or not produced.is_file() or produced.stat().st_size == 0:
+        return False
+    produced.replace(destination)
+    return True
+
+
+def start_conversion(job: JobRecord, source: Path, target_format: str, output_name: str) -> None:
+    """Lanza la conversion en segundo plano sin bloquear la respuesta HTTP."""
+    threading.Thread(
+        target=run_conversion,
+        args=(job, source, target_format, output_name),
+        daemon=True,
+    ).start()
+
+
+def run_conversion(job: JobRecord, source: Path, target_format: str, output_name: str) -> None:
+    """Convierte el archivo en segundo plano y actualiza el estado del job."""
+    mark_processing(job.job_id)
+    destination = job_workdir(job.job_id) / f"output.{target_format}"
+    try:
+        if target_format == "docx":
+            ok = _convert_pdf_to_docx(source, destination)
+        else:
+            soffice = _find_libreoffice()
+            if soffice is None:
+                mark_failed(job.job_id, "libreoffice_unavailable")
+                return
+            ok = _convert_docx_to_pdf(soffice, source, destination)
+    except Exception:
+        ok = False
+    if not ok:
+        mark_failed(job.job_id, "invalid_file")
+        return
+    mark_done(job.job_id, destination, output_name)

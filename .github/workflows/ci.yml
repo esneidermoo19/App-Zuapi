@@ -25,9 +25,9 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
 
-      - name: Instalar ffmpeg
+      - name: Instalar ffmpeg y LibreOffice
         working-directory: .
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libreoffice-writer
 
       - name: Instalar dependencias
         run: pip install -r requirements-dev.txt

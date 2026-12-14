@@ -35,6 +35,39 @@ def sample_mp3(tmp_path, ffmpeg):
 
 
 @pytest.fixture
+def libreoffice():
+    path = shutil.which("soffice") or shutil.which("libreoffice")
+    if path is None:
+        pytest.skip("LibreOffice no esta instalado")
+    return path
+
+
+@pytest.fixture
+def sample_pdf(tmp_path):
+    import pymupdf
+
+    path = tmp_path / "informe.pdf"
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "Informe de prueba para conversion a Word.")
+    document.save(str(path))
+    document.close()
+    return path
+
+
+@pytest.fixture
+def sample_docx(tmp_path):
+    from docx import Document
+
+    path = tmp_path / "informe.docx"
+    document = Document()
+    document.add_heading("Informe", level=1)
+    document.add_paragraph("Documento de prueba para conversion a PDF.")
+    document.save(str(path))
+    return path
+
+
+@pytest.fixture
 def wait_for_job():
     def _wait(client, job_id, timeout=15.0):
         deadline = time.monotonic() + timeout

@@ -9,6 +9,7 @@ SPEC = Path(__file__).resolve().parents[2] / "specs" / "openapi.yaml"
 SPEC_PATHS = [
     "/health",
     "/audio/convert",
+    "/documents/convert",
     "/jobs/{job_id}",
     "/jobs/{job_id}/download",
 ]
