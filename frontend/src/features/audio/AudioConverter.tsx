@@ -18,6 +18,7 @@ interface ErrorResponse {
 
 interface AudioConverterProps {
   pollIntervalMs?: number;
+  maxPollAttempts?: number;
 }
 
 function serverMessage(body: unknown): string | undefined {
@@ -36,7 +37,10 @@ function jobFailureMessage(code: string | null | undefined): string {
   return code ? `La conversion fallo (${code}).` : "La conversion no se pudo completar.";
 }
 
-export default function AudioConverter({ pollIntervalMs = 1000 }: AudioConverterProps) {
+export default function AudioConverter({
+  pollIntervalMs = 1000,
+  maxPollAttempts = 120,
+}: AudioConverterProps) {
   const [file, setFile] = useState<File | null>(null);
   const [targetFormat, setTargetFormat] = useState<(typeof FORMATS)[number]>("mp3");
   const [busy, setBusy] = useState(false);
@@ -61,7 +65,11 @@ export default function AudioConverter({ pollIntervalMs = 1000 }: AudioConverter
     [],
   );
 
-  const pollJob = async (id: string, requestId: number): Promise<void> => {
+  const pollJob = async (
+    id: string,
+    requestId: number,
+    attempt: number,
+  ): Promise<void> => {
     try {
       const response = await fetch(`/api/v1/jobs/${id}`);
       const body: unknown = await response.json();
@@ -86,14 +94,20 @@ export default function AudioConverter({ pollIntervalMs = 1000 }: AudioConverter
         return;
       }
       if (job.status === "queued" || job.status === "processing") {
+        if (attempt >= maxPollAttempts) {
+          setError("La conversion esta tardando demasiado. Intentalo de nuevo.");
+          setBusy(false);
+          return;
+        }
         timerRef.current = setTimeout(() => {
           timerRef.current = null;
-          void pollJob(id, requestId);
+          if (requestId !== requestIdRef.current) return;
+          void pollJob(id, requestId, attempt + 1);
         }, pollIntervalMs);
       }
     } catch {
       if (requestId === requestIdRef.current) {
-        setError("No se pudo consultar el estado de la conversion.");
+        setError("No se pudo conectar con el servidor.");
         setBusy(false);
       }
     }
@@ -142,10 +156,10 @@ export default function AudioConverter({ pollIntervalMs = 1000 }: AudioConverter
       const job = body as JobResponse;
       setJobId(job.job_id);
       setStatus(job.status);
-      await pollJob(job.job_id, requestId);
+      await pollJob(job.job_id, requestId, 1);
     } catch {
       if (requestId === requestIdRef.current) {
-        setError("No se pudo iniciar la conversion.");
+        setError("No se pudo conectar con el servidor.");
         setBusy(false);
         setStatus(null);
       }

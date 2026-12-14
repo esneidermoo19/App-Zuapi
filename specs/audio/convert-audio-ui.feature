@@ -29,3 +29,17 @@ Feature: Pantalla de conversion de audio
     Given una conversion terminada
     When elijo otro archivo
     Then el resultado anterior desaparece y puedo convertir de nuevo
+
+  Scenario: El job tarda demasiado
+    Given el job sigue en estado "processing" tras el maximo de consultas
+    Then la app deja de consultar
+    And se muestra una alerta que dice "La conversion esta tardando demasiado"
+
+  Scenario: No hay conexion con el servidor
+    When el servidor no responde
+    Then se muestra una alerta que menciona "servidor"
+    And el boton "Convertir" vuelve a estar habilitado
+
+  Scenario: Salir de la pantalla durante una conversion
+    When el componente se desmonta mientras hay una consulta pendiente
+    Then no se hacen mas consultas
