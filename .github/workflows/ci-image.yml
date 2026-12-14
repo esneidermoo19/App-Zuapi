@@ -2,7 +2,6 @@ name: CI Image
 
 on:
   push:
-    branches: [main]
     paths:
       - "backend/requirements*.txt"
       - "backend/ci.Dockerfile"
