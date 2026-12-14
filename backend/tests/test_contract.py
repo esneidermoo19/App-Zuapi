@@ -10,6 +10,7 @@ SPEC_PATHS = [
     "/health",
     "/audio/convert",
     "/documents/convert",
+    "/images/remove-background",
     "/jobs/{job_id}",
     "/jobs/{job_id}/download",
 ]
