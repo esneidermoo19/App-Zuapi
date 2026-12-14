@@ -1,5 +1,6 @@
 import AudioConverter from "./features/audio/AudioConverter";
 import DocumentConverter from "./features/documents/DocumentConverter";
+import ImageBackgroundRemover from "./features/images/ImageBackgroundRemover";
 
 export default function App() {
   return (
@@ -8,6 +9,7 @@ export default function App() {
       <p>Audio, documentos e imagenes.</p>
       <AudioConverter />
       <DocumentConverter />
+      <ImageBackgroundRemover />
     </main>
   );
 }

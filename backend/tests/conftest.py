@@ -68,6 +68,23 @@ def sample_docx(tmp_path):
 
 
 @pytest.fixture
+def sample_png(tmp_path):
+    from PIL import Image
+
+    path = tmp_path / "foto.png"
+    image = Image.new("RGB", (64, 64), "white")
+    image.paste("red", (16, 16, 48, 48))
+    image.save(str(path))
+    return path
+
+
+@pytest.fixture
+def rembg():
+    pytest.importorskip("rembg")
+    return True
+
+
+@pytest.fixture
 def wait_for_job():
     def _wait(client, job_id, timeout=15.0):
         deadline = time.monotonic() + timeout
