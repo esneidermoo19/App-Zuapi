@@ -1,4 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import Dropzone from "../../components/Dropzone";
+import Spinner from "../../components/Spinner";
+import StatusBadge from "../../components/StatusBadge";
+import {
+  AlertCircleIcon,
+  CheckIcon,
+  DownloadIcon,
+  FileTextIcon,
+} from "../../components/icons";
 
 type JobStatus = "queued" | "processing" | "done" | "failed";
 
@@ -110,10 +119,10 @@ export default function DocumentConverter({
     }
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (file: File | null) => {
     requestIdRef.current += 1;
     clearPollingTimer();
-    setFile(event.target.files?.[0] ?? null);
+    setFile(file);
     setBusy(false);
     setStatus(null);
     setJobId(null);
@@ -163,27 +172,60 @@ export default function DocumentConverter({
   };
 
   return (
-    <section aria-label="Conversor de documentos">
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="document-file">Archivo de documento</label>
-          <input
-            id="document-file"
-            type="file"
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            onChange={handleFileChange}
-          />
+    <section className="tool-card" aria-label="Conversor de documentos">
+      <div className="tool-card__header">
+        <div className="tool-card__icon tool-card__icon--documents">
+          <FileTextIcon />
         </div>
-        <button type="submit" disabled={!file || busy}>
+        <div className="tool-card__titles">
+          <h2>Documentos</h2>
+          <p>PDF a Word y Word a PDF.</p>
+        </div>
+      </div>
+
+      <form className="tool-form" onSubmit={handleSubmit}>
+        <div className="field">
+          <Dropzone
+            id="document-file"
+            label="Archivo de documento"
+            hint="PDF o DOCX · hasta 50 MB"
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            onFile={handleFileChange}
+          />
+          {file && (
+            <p className="field__file">
+              <CheckIcon />
+              {file.name}
+            </p>
+          )}
+        </div>
+
+        <button className="btn btn--primary" type="submit" disabled={!file || busy}>
+          {busy && <Spinner />}
           Convertir
         </button>
       </form>
 
-      {busy && status && <p>Estado: {status}</p>}
-      {error && <p role="alert">{error}</p>}
-      {status === "done" && jobId && (
-        <a href={`/api/v1/jobs/${jobId}/download`}>Descargar</a>
-      )}
+      <div className="tool-card__footer">
+        {busy && status && (
+          <div className="status-row" role="status">
+            <Spinner />
+            <StatusBadge status={status} />
+          </div>
+        )}
+        {error && (
+          <p className="alert" role="alert">
+            <AlertCircleIcon />
+            <span>{error}</span>
+          </p>
+        )}
+        {status === "done" && jobId && (
+          <a className="btn btn--download" href={`/api/v1/jobs/${jobId}/download`}>
+            <DownloadIcon />
+            Descargar
+          </a>
+        )}
+      </div>
     </section>
   );
 }

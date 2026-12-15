@@ -9,6 +9,11 @@ Feature: Pantalla de conversion de documentos
     Given no he elegido ningun archivo
     Then el boton "Convertir" esta deshabilitado
 
+  Scenario: Arrastrar un archivo al area de carga
+    When arrastro un archivo sobre el area de carga
+    Then el area de carga se resalta mientras el archivo esta encima
+    And al soltarlo el archivo queda elegido y puedo convertir
+
   Scenario: Conversion exitosa
     When elijo un archivo PDF y pulso "Convertir"
     Then la app envia el archivo a POST /api/v1/documents/convert

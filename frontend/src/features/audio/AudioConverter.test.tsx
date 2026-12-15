@@ -122,3 +122,22 @@ test("al elegir otro archivo desaparece el resultado anterior", async () => {
   );
   expect(screen.getByRole("button", { name: "Convertir" })).toBeEnabled();
 });
+
+test("permite arrastrar y soltar un archivo en el area de carga", () => {
+  render(<AudioConverter pollIntervalMs={10} />);
+
+  const zone = screen.getByText("Archivo de audio").closest("label");
+  expect(zone).not.toBeNull();
+
+  fireEvent.dragOver(zone!);
+  expect(zone!.className).toContain("dropzone--drag");
+
+  fireEvent.dragLeave(zone!);
+  expect(zone!.className).not.toContain("dropzone--drag");
+
+  const file = new File(["datos"], "arrastrado.mp3", { type: "audio/mpeg" });
+  fireEvent.drop(zone!, { dataTransfer: { files: [file] } });
+
+  expect(screen.getByText("arrastrado.mp3")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Convertir" })).toBeEnabled();
+});

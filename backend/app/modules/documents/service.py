@@ -105,13 +105,18 @@ def _find_libreoffice() -> str | None:
     return None
 
 
-def _convert_docx_to_pdf(soffice: str, source: Path, destination: Path) -> bool:
-    """Convierte un DOCX a PDF con LibreOffice headless. Devuelve True si es valido."""
+def _convert_docx_to_pdf(soffice: str, source: Path, destination: Path, profile: Path) -> bool:
+    """Convierte un DOCX a PDF con LibreOffice headless usando un perfil propio.
+
+    Un perfil distinto por job evita el choque del lock de perfil cuando varias
+    conversiones corren al mismo tiempo.
+    """
     try:
         completed = subprocess.run(
             [
                 soffice,
                 "--headless",
+                f"-env:UserInstallation={profile.as_uri()}",
                 "--convert-to",
                 "pdf",
                 "--outdir",
@@ -151,7 +156,8 @@ def run_conversion(job: JobRecord, source: Path, target_format: str, output_name
             if soffice is None:
                 mark_failed(job.job_id, "libreoffice_unavailable")
                 return
-            ok = _convert_docx_to_pdf(soffice, source, destination)
+            profile = job_workdir(job.job_id) / "lo_profile"
+            ok = _convert_docx_to_pdf(soffice, source, destination, profile)
     except Exception:
         ok = False
     if not ok:

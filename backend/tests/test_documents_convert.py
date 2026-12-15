@@ -38,6 +38,23 @@ def test_conversion_exitosa_docx_a_pdf(client, sample_docx, libreoffice, wait_fo
     assert download.content[:5] == b"%PDF-"
 
 
+def test_conversiones_simultaneas_docx_a_pdf(client, sample_docx, libreoffice, wait_for_job):
+    first = post_document(client, "a.docx", sample_docx.read_bytes())
+    second = post_document(client, "b.docx", sample_docx.read_bytes())
+    assert first.status_code == 202
+    assert second.status_code == 202
+
+    first_final = wait_for_job(client, first.json()["job_id"], timeout=60.0)
+    second_final = wait_for_job(client, second.json()["job_id"], timeout=60.0)
+    assert first_final["status"] == "done"
+    assert second_final["status"] == "done"
+
+    first_download = client.get(f"/api/v1/jobs/{first.json()['job_id']}/download")
+    second_download = client.get(f"/api/v1/jobs/{second.json()['job_id']}/download")
+    assert first_download.status_code == 200
+    assert second_download.status_code == 200
+
+
 def test_formato_de_entrada_no_soportado(client):
     response = post_document(client, "nota.txt", b"hola")
     assert response.status_code == 422

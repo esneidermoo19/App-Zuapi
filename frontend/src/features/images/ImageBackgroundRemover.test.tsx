@@ -109,3 +109,62 @@ test("al elegir otra imagen desaparece el resultado anterior", async () => {
   );
   expect(screen.getByRole("button", { name: "Quitar fondo" })).toBeEnabled();
 });
+
+test("permite arrastrar y soltar una imagen en el area de carga", () => {
+  render(<ImageBackgroundRemover pollIntervalMs={10} />);
+
+  const zone = screen.getByText("Archivo de imagen").closest("label");
+  expect(zone).not.toBeNull();
+
+  fireEvent.dragOver(zone!);
+  expect(zone!.className).toContain("dropzone--drag");
+
+  fireEvent.dragLeave(zone!);
+  expect(zone!.className).not.toContain("dropzone--drag");
+
+  const file = new File(["datos"], "soltada.png", { type: "image/png" });
+  fireEvent.drop(zone!, { dataTransfer: { files: [file] } });
+
+  expect(screen.getByText("soltada.png")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Quitar fondo" })).toBeEnabled();
+});
+
+test("permite pegar una imagen copiada", () => {
+  render(<ImageBackgroundRemover pollIntervalMs={10} />);
+
+  const file = new File(["datos"], "pegada.png", { type: "image/png" });
+  fireEvent.paste(window, {
+    clipboardData: {
+      items: [{ kind: "file", type: "image/png", getAsFile: () => file }],
+      files: [file],
+    },
+  });
+
+  expect(screen.getByText("pegada.png")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Quitar fondo" })).toBeEnabled();
+});
+
+test("muestra una vista previa de la imagen elegida", () => {
+  render(<ImageBackgroundRemover pollIntervalMs={10} />);
+  chooseFile();
+
+  const preview = screen.getByRole("img", { name: "Imagen original" });
+  expect(preview).toHaveAttribute("src", "blob:mock-url");
+});
+
+test("muestra la vista previa del resultado cuando termina", async () => {
+  mockFetch((url) => {
+    if (url.endsWith("/api/v1/images/remove-background")) {
+      return { status: 202, body: { job_id: "abc", status: "queued" } };
+    }
+    return { status: 200, body: { job_id: "abc", status: "done" } };
+  });
+
+  render(<ImageBackgroundRemover pollIntervalMs={10} />);
+  chooseFile();
+  fireEvent.click(screen.getByRole("button", { name: "Quitar fondo" }));
+
+  const result = await screen.findByRole("img", { name: "Resultado sin fondo" });
+  expect(result).toHaveAttribute("src", "/api/v1/jobs/abc/download");
+  expect(screen.getByRole("img", { name: "Imagen original" })).toBeInTheDocument();
+});

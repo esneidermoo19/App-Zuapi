@@ -9,6 +9,23 @@ Feature: Pantalla para quitar el fondo de una imagen
     Given no he elegido ningun archivo
     Then el boton "Quitar fondo" esta deshabilitado
 
+  Scenario: Arrastrar una imagen al area de carga
+    When arrastro una imagen sobre el area de carga
+    Then el area de carga se resalta mientras la imagen esta encima
+    And al soltarla la imagen queda elegida y puedo quitar el fondo
+
+  Scenario: Pegar una imagen copiada
+    When pego una imagen copiada en la pantalla
+    Then la imagen queda elegida y puedo quitar el fondo
+
+  Scenario: Vista previa antes de convertir
+    When elijo una imagen
+    Then se muestra una vista previa de la imagen original
+
+  Scenario: Vista previa del resultado
+    Given un quitado de fondo terminado
+    Then se muestran la imagen original y el resultado sin fondo
+
   Scenario: Quitado de fondo exitoso
     When elijo una imagen y pulso "Quitar fondo"
     Then la app envia el archivo a POST /api/v1/images/remove-background

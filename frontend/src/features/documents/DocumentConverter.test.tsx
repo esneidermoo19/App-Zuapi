@@ -109,3 +109,22 @@ test("al elegir otro archivo desaparece el resultado anterior", async () => {
   );
   expect(screen.getByRole("button", { name: "Convertir" })).toBeEnabled();
 });
+
+test("permite arrastrar y soltar un archivo en el area de carga", () => {
+  render(<DocumentConverter pollIntervalMs={10} />);
+
+  const zone = screen.getByText("Archivo de documento").closest("label");
+  expect(zone).not.toBeNull();
+
+  fireEvent.dragOver(zone!);
+  expect(zone!.className).toContain("dropzone--drag");
+
+  fireEvent.dragLeave(zone!);
+  expect(zone!.className).not.toContain("dropzone--drag");
+
+  const file = new File(["datos"], "arrastrado.pdf", { type: "application/pdf" });
+  fireEvent.drop(zone!, { dataTransfer: { files: [file] } });
+
+  expect(screen.getByText("arrastrado.pdf")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Convertir" })).toBeEnabled();
+});
