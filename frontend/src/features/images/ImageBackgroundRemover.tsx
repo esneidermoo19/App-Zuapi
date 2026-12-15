@@ -1,4 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import Dropzone from "../../components/Dropzone";
+import Spinner from "../../components/Spinner";
+import StatusBadge from "../../components/StatusBadge";
+import {
+  AlertCircleIcon,
+  CheckIcon,
+  DownloadIcon,
+  WandSparklesIcon,
+} from "../../components/icons";
 
 type JobStatus = "queued" | "processing" | "done" | "failed";
 
@@ -35,6 +44,25 @@ function jobFailureMessage(code: string | null | undefined): string {
   return code ? `La conversion fallo (${code}).` : "La conversion no se pudo completar.";
 }
 
+function imageFileFromClipboard(data: DataTransfer | null): File | null {
+  if (!data) return null;
+
+  const items = Array.from(data.items ?? []);
+  const item = items.find(
+    (entry) => entry.kind === "file" && entry.type.startsWith("image/"),
+  );
+  if (item) {
+    const file = item.getAsFile();
+    if (file) return file;
+  }
+
+  return (
+    Array.from(data.files ?? []).find((entry) =>
+      entry.type.startsWith("image/"),
+    ) ?? null
+  );
+}
+
 export default function ImageBackgroundRemover({
   pollIntervalMs = 1000,
   maxPollAttempts = 120,
@@ -44,8 +72,10 @@ export default function ImageBackgroundRemover({
   const [status, setStatus] = useState<JobStatus | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestIdRef = useRef(0);
+  const previewUrlRef = useRef<string | null>(null);
 
   const clearPollingTimer = () => {
     if (timerRef.current !== null) {
@@ -54,10 +84,31 @@ export default function ImageBackgroundRemover({
     }
   };
 
+  const clearPreview = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setPreviewUrl(null);
+  };
+
+  const setPreviewFor = (next: File | null) => {
+    clearPreview();
+    if (next) {
+      const url = URL.createObjectURL(next);
+      previewUrlRef.current = url;
+      setPreviewUrl(url);
+    }
+  };
+
   useEffect(
     () => () => {
       requestIdRef.current += 1;
       clearPollingTimer();
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
     },
     [],
   );
@@ -110,15 +161,28 @@ export default function ImageBackgroundRemover({
     }
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (next: File | null) => {
     requestIdRef.current += 1;
     clearPollingTimer();
-    setFile(event.target.files?.[0] ?? null);
+    setFile(next);
+    setPreviewFor(next);
     setBusy(false);
     setStatus(null);
     setJobId(null);
     setError(null);
   };
+
+  const handlePasteRef = useRef<(event: ClipboardEvent) => void>(() => {});
+  handlePasteRef.current = (event: ClipboardEvent) => {
+    const pasted = imageFileFromClipboard(event.clipboardData);
+    if (pasted) handleFileChange(pasted);
+  };
+
+  useEffect(() => {
+    const listener = (event: ClipboardEvent) => handlePasteRef.current(event);
+    window.addEventListener("paste", listener);
+    return () => window.removeEventListener("paste", listener);
+  }, []);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -163,27 +227,82 @@ export default function ImageBackgroundRemover({
   };
 
   return (
-    <section aria-label="Quitar fondo de imagen">
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="image-file">Archivo de imagen</label>
-          <input
-            id="image-file"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={handleFileChange}
-          />
+    <section className="tool-card" aria-label="Quitar fondo de imagen">
+      <div className="tool-card__header">
+        <div className="tool-card__icon tool-card__icon--images">
+          <WandSparklesIcon />
         </div>
-        <button type="submit" disabled={!file || busy}>
+        <div className="tool-card__titles">
+          <h2>Imágenes</h2>
+          <p>Quita el fondo y descarga PNG con transparencia.</p>
+        </div>
+      </div>
+
+      <form className="tool-form" onSubmit={handleSubmit}>
+        <div className="field">
+          <Dropzone
+            id="image-file"
+            label="Archivo de imagen"
+            hint="JPG, PNG o WebP · hasta 50 MB"
+            accept="image/png,image/jpeg,image/webp"
+            onFile={handleFileChange}
+          />
+          {file && (
+            <p className="field__file">
+              <CheckIcon />
+              {file.name}
+            </p>
+          )}
+        </div>
+
+        <button className="btn btn--primary" type="submit" disabled={!file || busy}>
+          {busy && <Spinner />}
           Quitar fondo
         </button>
       </form>
 
-      {busy && status && <p>Estado: {status}</p>}
-      {error && <p role="alert">{error}</p>}
-      {status === "done" && jobId && (
-        <a href={`/api/v1/jobs/${jobId}/download`}>Descargar</a>
+      {file && previewUrl && status !== "done" && (
+        <div className="preview-block">
+          <img
+            className="preview"
+            src={previewUrl}
+            alt="Imagen original"
+          />
+        </div>
       )}
+
+      <div className="tool-card__footer">
+        {busy && status && (
+          <div className="status-row" role="status">
+            <Spinner />
+            <StatusBadge status={status} />
+          </div>
+        )}
+        {status === "done" && jobId && (
+          <div className="preview-pair">
+            {previewUrl && (
+              <img className="preview" src={previewUrl} alt="Imagen original" />
+            )}
+            <img
+              className="preview"
+              src={`/api/v1/jobs/${jobId}/download`}
+              alt="Resultado sin fondo"
+            />
+          </div>
+        )}
+        {error && (
+          <p className="alert" role="alert">
+            <AlertCircleIcon />
+            <span>{error}</span>
+          </p>
+        )}
+        {status === "done" && jobId && (
+          <a className="btn btn--download" href={`/api/v1/jobs/${jobId}/download`}>
+            <DownloadIcon />
+            Descargar
+          </a>
+        )}
+      </div>
     </section>
   );
 }

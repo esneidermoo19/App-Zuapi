@@ -1,4 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import Dropzone from "../../components/Dropzone";
+import Spinner from "../../components/Spinner";
+import StatusBadge from "../../components/StatusBadge";
+import {
+  AlertCircleIcon,
+  CheckIcon,
+  MusicIcon,
+  DownloadIcon,
+} from "../../components/icons";
 
 const FORMATS = ["mp3", "wav", "ogg", "flac", "m4a"] as const;
 
@@ -113,10 +122,10 @@ export default function AudioConverter({
     }
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (file: File | null) => {
     requestIdRef.current += 1;
     clearPollingTimer();
-    setFile(event.target.files?.[0] ?? null);
+    setFile(file);
     setBusy(false);
     setStatus(null);
     setJobId(null);
@@ -167,20 +176,40 @@ export default function AudioConverter({
   };
 
   return (
-    <section aria-label="Conversor de audio">
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="audio-file">Archivo de audio</label>
-          <input
-            id="audio-file"
-            type="file"
-            accept="audio/*"
-            onChange={handleFileChange}
-          />
+    <section className="tool-card" aria-label="Conversor de audio">
+      <div className="tool-card__header">
+        <div className="tool-card__icon tool-card__icon--audio">
+          <MusicIcon />
         </div>
-        <div>
-          <label htmlFor="audio-target-format">Formato de salida</label>
+        <div className="tool-card__titles">
+          <h2>Audio</h2>
+          <p>Convierte entre mp3, wav, ogg, flac y m4a.</p>
+        </div>
+      </div>
+
+      <form className="tool-form" onSubmit={handleSubmit}>
+        <div className="field">
+          <Dropzone
+            id="audio-file"
+            label="Archivo de audio"
+            hint="Arrastra tu archivo o haz clic para elegirlo"
+            accept="audio/*"
+            onFile={handleFileChange}
+          />
+          {file && (
+            <p className="field__file">
+              <CheckIcon />
+              {file.name}
+            </p>
+          )}
+        </div>
+
+        <div className="field">
+          <label className="field__label" htmlFor="audio-target-format">
+            Formato de salida
+          </label>
           <select
+            className="select"
             id="audio-target-format"
             value={targetFormat}
             onChange={(event) =>
@@ -194,16 +223,33 @@ export default function AudioConverter({
             ))}
           </select>
         </div>
-        <button type="submit" disabled={!file || busy}>
+
+        <button className="btn btn--primary" type="submit" disabled={!file || busy}>
+          {busy && <Spinner />}
           Convertir
         </button>
       </form>
 
-      {busy && status && <p>Estado: {status}</p>}
-      {error && <p role="alert">{error}</p>}
-      {status === "done" && jobId && (
-        <a href={`/api/v1/jobs/${jobId}/download`}>Descargar</a>
-      )}
+      <div className="tool-card__footer">
+        {busy && status && (
+          <div className="status-row" role="status">
+            <Spinner />
+            <StatusBadge status={status} />
+          </div>
+        )}
+        {error && (
+          <p className="alert" role="alert">
+            <AlertCircleIcon />
+            <span>{error}</span>
+          </p>
+        )}
+        {status === "done" && jobId && (
+          <a className="btn btn--download" href={`/api/v1/jobs/${jobId}/download`}>
+            <DownloadIcon />
+            Descargar
+          </a>
+        )}
+      </div>
     </section>
   );
 }
