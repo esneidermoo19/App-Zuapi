@@ -18,6 +18,11 @@ Feature: Convertir documentos entre PDF y DOCX
     And al consultar el job termina en estado "done"
     And puedo descargar un archivo con extension ".pdf"
 
+  Scenario: Conversiones simultaneas de DOCX a PDF
+    When subo varios archivos "a.docx" y "b.docx" validos al mismo tiempo
+    Then todos los jobs terminan en estado "done"
+    And puedo descargar cada resultado con extension ".pdf"
+
   Scenario: Formato de entrada no soportado
     When subo un archivo "nota.txt"
     Then recibo un error 422 con el codigo "unsupported_format"
