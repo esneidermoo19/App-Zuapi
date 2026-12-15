@@ -36,7 +36,9 @@ def sample_mp3(tmp_path, ffmpeg):
 
 @pytest.fixture
 def libreoffice():
-    path = shutil.which("soffice") or shutil.which("libreoffice")
+    from app.modules.documents.service import _find_libreoffice
+
+    path = _find_libreoffice()
     if path is None:
         pytest.skip("LibreOffice no esta instalado")
     return path
