@@ -849,3 +849,8 @@ button {
   font-size: 12px;
   color: var(--text-muted);
 }
+
+.tool-card__icon--markdown {
+  --icon-bg: rgba(56, 189, 248, 0.14);
+  --icon-color: #7dd3fc;
+}

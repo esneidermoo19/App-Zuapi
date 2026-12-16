@@ -13,6 +13,7 @@ Conversor de archivos con API asincrona y frontend React. Subes un archivo, se p
 | PDF: dividir | pdf (+ rangos opcionales) | ZIP con un PDF por rango o pagina | PyMuPDF    |
 | Fotos a PDF | jpg, jpeg, png, webp (1 a 20) | PDF, una foto por pagina | PyMuPDF          |
 | Fotos a Word | jpg, jpeg, png, webp (1 a 20) | DOCX con el texto (OCR) | Tesseract (spa, eng) |
+| Markdown    | xlsx, pdf, docx            | .md (tablas por hoja en Excel) | markitdown       |
 
 ## Stack
 
@@ -70,6 +71,7 @@ El frontend corre en `http://localhost:5173` y hace proxy de `/api` hacia `local
 | POST   | `/api/v1/images/remove-background`| Quita el fondo de una imagen (multipart: `file`) |
 | POST   | `/api/v1/images/to-pdf`           | Fotos a PDF (multipart: `files` repetido) |
 | POST   | `/api/v1/images/to-docx`          | Texto de fotos a DOCX con OCR (multipart: `files`, `language` opcional: spa, eng, spa+eng) |
+| POST   | `/api/v1/markdown/convert`        | XLSX, PDF o DOCX a Markdown (multipart: `file`) |
 | POST   | `/api/v1/pdf/merge`               | Une PDF y fotos en orden (multipart: `files` repetido) |
 | POST   | `/api/v1/pdf/split`               | Divide un PDF (multipart: `file`, `ranges` opcional, ej. `1-3,5`) |
 | GET    | `/api/v1/jobs/{job_id}`           | Estado de un job                              |
