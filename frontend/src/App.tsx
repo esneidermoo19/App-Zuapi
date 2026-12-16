@@ -3,6 +3,7 @@ import DocumentConverter from "./features/documents/DocumentConverter";
 import ImageBackgroundRemover from "./features/images/ImageBackgroundRemover";
 import PdfTools from "./features/pdf/PdfTools";
 import ImagesConverter from "./features/images/ImagesConverter";
+import MarkdownConverter from "./features/markdown/MarkdownConverter";
 import {
   FileTextIcon,
   LockIcon,
@@ -58,6 +59,10 @@ export default function App() {
               <FileTextIcon />
               PDF
             </span>
+            <span className="pill">
+              <FileTextIcon />
+              Markdown
+            </span>
           </div>
         </div>
       </section>
@@ -69,6 +74,7 @@ export default function App() {
           <ImageBackgroundRemover />
           <PdfTools />
           <ImagesConverter />
+          <MarkdownConverter />
         </div>
       </main>
 
