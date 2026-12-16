@@ -12,8 +12,8 @@ Reglas para agentes de IA (OpenCode) que trabajan en este repo.
 ## Stack
 - Backend: Python 3.12, FastAPI, pytest, ruff.
 - Frontend: React 18, Vite, TypeScript, Vitest.
-- Binarios externos: ffmpeg (audio), LibreOffice headless (Word a PDF).
-- Librerias: pdf2docx (PDF a Word), rembg (quitar fondo), PyMuPDF (unir y dividir PDF).
+- Binarios externos: ffmpeg (audio), LibreOffice headless (Word a PDF), Tesseract OCR spa+eng (fotos a Word).
+- Librerias: pdf2docx (PDF a Word), rembg (quitar fondo), PyMuPDF (unir y dividir PDF, fotos a PDF), python-docx (fotos a Word).
 
 ## Estructura del backend
 - `backend/app/main.py`: crea la app y registra routers en /api/v1.
