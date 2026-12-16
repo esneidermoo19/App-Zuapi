@@ -29,8 +29,8 @@ COPY app ./app
 
 # Usuario sin privilegios: si alguien explota ffmpeg/LibreOffice no es root en el contenedor.
 RUN useradd --system --uid 10001 --no-create-home appuser \
-    && mkdir -p /app/storage \
-    && chown appuser /app/storage
+    && mkdir -p /app/storage "$NUMBA_CACHE_DIR" \
+    && chown -R appuser /app/storage "$NUMBA_CACHE_DIR"
 USER appuser
 
 EXPOSE 8000
