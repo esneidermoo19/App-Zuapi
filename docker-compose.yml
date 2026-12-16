@@ -1,17 +1,42 @@
+# Despliegue en Coolify: crear un recurso "Docker Compose" apuntando a este archivo.
+# Asigna el dominio SOLO al servicio "frontend" (puerto 8080). El backend no se expone:
+# solo es accesible desde nginx por la red interna.
 services:
-  backend:
-    build: ./backend
-    ports:
-      - "8000:8000"
-    volumes:
-      - storage:/storage
-
   frontend:
-    build: ./frontend
-    ports:
-      - "5173:80"
+    build:
+      context: ./frontend
+    expose:
+      - "8080"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
 
-volumes:
-  storage:
+  backend:
+    build:
+      context: ./backend
+    expose:
+      - "8000"
+    environment:
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+      FILE_TTL_MINUTES: ${FILE_TTL_MINUTES:-30}
+      # Mismo origen que el frontend (nginx hace de proxy), asi que CORS no hace falta abrirlo.
+      CORS_ORIGINS: ${CORS_ORIGINS:-[]}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Evita que una conversion pesada (rembg, LibreOffice) tumbe el servidor entero.
+    deploy:
+      resources:
+        limits:
+          cpus: "${BACKEND_CPUS:-2}"
+          memory: ${BACKEND_MEMORY:-2g}

@@ -126,23 +126,20 @@ Los tests de conversion usan los binarios reales (ffmpeg, LibreOffice, rembg) y 
 
 ## Docker
 
-Levanta backend y frontend juntos:
+`docker-compose.yml` es el de produccion (Coolify): no publica puertos; el dominio se asigna
+solo al servicio `frontend` (puerto 8080) y el backend queda en la red interna.
+
+Para probar en local:
 
 ```bash
-docker compose up --build
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 ```
 
-- Frontend: `http://localhost:5173` (nginx sirve el build y proxya `/api` al backend).
-- Backend: `http://localhost:8000`.
+- App: `http://localhost:8080` (nginx sirve el build y hace de proxy de `/api` al backend).
+- nginx aplica limite de peticiones por IP, tamano maximo de subida (55 MB) y cabeceras de seguridad
+  (`frontend/nginx/`). `/docs` del backend no se expone.
 
-Solo el backend:
-
-```bash
-docker build -t app-zuapi backend
-docker run --rm -p 8000:8000 app-zuapi
-```
-
-Nota: la primera conversion de imagenes descarga el modelo de rembg (u2netp); se cachea en el volumen tras el primer uso.
+El modelo de rembg (u2netp) se descarga al construir la imagen del backend.
 
 ## Metodo de trabajo
 

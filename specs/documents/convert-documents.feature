@@ -23,6 +23,12 @@ Feature: Convertir documentos entre PDF y DOCX
     Then todos los jobs terminan en estado "done"
     And puedo descargar cada resultado con extension ".pdf"
 
+  Scenario: Almacenamiento temporal con ruta relativa
+    Given el almacenamiento temporal se configura con una ruta relativa
+    When subo un archivo "informe.docx" valido
+    Then al consultar el job termina en estado "done"
+    And puedo descargar un archivo con extension ".pdf"
+
   Scenario: Formato de entrada no soportado
     When subo un archivo "nota.txt"
     Then recibo un error 422 con el codigo "unsupported_format"

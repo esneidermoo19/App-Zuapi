@@ -48,7 +48,12 @@ def build_output_name(filename: str | None, target_format: str) -> str:
 
 
 def job_workdir(job_id: str) -> Path:
-    return Path(settings.storage_dir) / job_id
+    """Directorio absoluto del job.
+
+    Debe ser absoluto porque el perfil de LibreOffice se pasa como URI
+    (`-env:UserInstallation`) y `Path.as_uri()` rechaza rutas relativas.
+    """
+    return Path(settings.storage_dir).resolve() / job_id
 
 
 def save_upload(file: UploadFile, job: JobRecord) -> Path:

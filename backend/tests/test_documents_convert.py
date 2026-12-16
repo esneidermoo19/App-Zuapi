@@ -29,7 +29,7 @@ def test_conversion_exitosa_docx_a_pdf(client, sample_docx, libreoffice, wait_fo
     job = response.json()
     assert job["status"] == "queued"
 
-    final = wait_for_job(client, job["job_id"])
+    final = wait_for_job(client, job["job_id"], timeout=60.0)
     assert final["status"] == "done"
 
     download = client.get(f"/api/v1/jobs/{job['job_id']}/download")
@@ -53,6 +53,23 @@ def test_conversiones_simultaneas_docx_a_pdf(client, sample_docx, libreoffice, w
     second_download = client.get(f"/api/v1/jobs/{second.json()['job_id']}/download")
     assert first_download.status_code == 200
     assert second_download.status_code == 200
+
+
+def test_conversion_docx_a_pdf_con_storage_relativo(
+    tmp_path, monkeypatch, client, sample_docx, libreoffice, wait_for_job
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(settings, "storage_dir", "storage")
+
+    response = post_document(client, "informe.docx", sample_docx.read_bytes())
+    assert response.status_code == 202
+
+    final = wait_for_job(client, response.json()["job_id"], timeout=60.0)
+    assert final["status"] == "done"
+
+    download = client.get(f"/api/v1/jobs/{response.json()['job_id']}/download")
+    assert download.status_code == 200
+    assert download.content[:5] == b"%PDF-"
 
 
 def test_formato_de_entrada_no_soportado(client):
