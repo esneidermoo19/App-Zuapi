@@ -1,0 +1,171 @@
+import io
+import shutil
+
+import pymupdf
+import pytest
+from docx import Document
+
+from app.core.config import settings
+
+
+@pytest.fixture
+def tesseract():
+    if shutil.which("tesseract") is None:
+        pytest.skip("Tesseract no esta instalado")
+
+
+def text_photo(text: str) -> bytes:
+    """Foto PNG con texto impreso grande, generada con PyMuPDF."""
+    document = pymupdf.open()
+    page = document.new_page(width=700, height=200)
+    page.insert_text((30, 110), text, fontsize=36)
+    data = page.get_pixmap(dpi=150).tobytes("png")
+    document.close()
+    return data
+
+
+def plain_photo(color="green", mode="RGB", size=(60, 40), fmt="PNG") -> bytes:
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new(mode, size, color).save(buffer, format=fmt)
+    return buffer.getvalue()
+
+
+def post(client, endpoint, *files, data=None):
+    return client.post(
+        f"/api/v1/images/{endpoint}",
+        files=[("files", (name, content, "application/octet-stream")) for name, content in files],
+        data=data or {},
+    )
+
+
+def finished_download(client, response, wait_for_job, timeout=30.0):
+    assert response.status_code == 202
+    job = response.json()
+    assert job["status"] == "queued"
+    final = wait_for_job(client, job["job_id"], timeout=timeout)
+    assert final["status"] == "done", final
+    download = client.get(f"/api/v1/jobs/{job['job_id']}/download")
+    assert download.status_code == 200
+    return download
+
+
+def docx_paragraphs(data: bytes) -> list[str]:
+    return [p.text for p in Document(io.BytesIO(data)).paragraphs]
+
+
+# --- Fotos a PDF ---
+
+
+def test_una_foto_a_pdf(client, wait_for_job):
+    response = post(client, "to-pdf", ("foto.jpg", plain_photo(fmt="JPEG")))
+    download = finished_download(client, response, wait_for_job)
+    assert ".pdf" in download.headers["content-disposition"]
+    document = pymupdf.open(stream=download.content, filetype="pdf")
+    assert document.page_count == 1
+    document.close()
+
+
+def test_varias_fotos_a_pdf_en_orden(client, wait_for_job):
+    response = post(
+        client,
+        "to-pdf",
+        ("1.jpg", plain_photo(size=(10, 10), fmt="JPEG")),
+        ("2.png", plain_photo(size=(20, 20))),
+        ("3.webp", plain_photo(size=(30, 30), fmt="WEBP")),
+    )
+    download = finished_download(client, response, wait_for_job)
+    document = pymupdf.open(stream=download.content, filetype="pdf")
+    assert [round(page.rect.width) for page in document] == [10, 20, 30]
+    document.close()
+
+
+def test_foto_con_transparencia_sobre_fondo_blanco(client, wait_for_job):
+    response = post(client, "to-pdf", ("logo.png", plain_photo((255, 0, 0, 0), "RGBA")))
+    download = finished_download(client, response, wait_for_job)
+    document = pymupdf.open(stream=download.content, filetype="pdf")
+    pixel = document[0].get_pixmap().pixel(5, 5)
+    document.close()
+    assert pixel == (255, 255, 255)
+
+
+@pytest.mark.parametrize("endpoint", ["to-pdf", "to-docx"])
+def test_demasiados_archivos(client, endpoint):
+    files = [(f"{n}.jpg", b"x") for n in range(settings.max_files_per_job + 1)]
+    response = post(client, endpoint, *files)
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "too_many_files"
+
+
+@pytest.mark.parametrize("endpoint", ["to-pdf", "to-docx"])
+def test_formato_no_soportado(client, endpoint):
+    response = post(client, endpoint, ("nota.txt", b"hola"))
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "unsupported_format"
+
+
+@pytest.mark.parametrize("endpoint", ["to-pdf", "to-docx"])
+def test_archivo_corrupto(client, endpoint, wait_for_job, tesseract):
+    response = post(client, endpoint, ("rota.png", b"no es una imagen"))
+    assert response.status_code == 202
+    final = wait_for_job(client, response.json()["job_id"])
+    assert final["status"] == "failed"
+    assert final["error"] == "invalid_file"
+
+
+@pytest.mark.parametrize("endpoint", ["to-pdf", "to-docx"])
+def test_archivos_demasiado_grandes_en_total(client, endpoint, monkeypatch):
+    monkeypatch.setattr(settings, "max_upload_mb", 1)
+    chunk = b"0" * (700 * 1024)
+    response = post(client, endpoint, ("a.jpg", chunk), ("b.jpg", chunk))
+    assert response.status_code == 413
+    assert response.json()["detail"]["code"] == "file_too_large"
+
+
+# --- Fotos a DOCX (OCR) ---
+
+
+def test_una_foto_con_texto_a_docx(client, wait_for_job, tesseract):
+    response = post(client, "to-docx", ("pagina.png", text_photo("Factura numero 2024")))
+    download = finished_download(client, response, wait_for_job)
+    assert ".docx" in download.headers["content-disposition"]
+    text = " ".join(docx_paragraphs(download.content))
+    assert "Factura" in text
+    assert "2024" in text
+
+
+def test_varias_fotos_una_pagina_por_foto(client, wait_for_job, tesseract):
+    response = post(
+        client,
+        "to-docx",
+        ("p1.png", text_photo("Primera pagina")),
+        ("p2.png", text_photo("Segunda pagina")),
+    )
+    download = finished_download(client, response, wait_for_job)
+    document = Document(io.BytesIO(download.content))
+    text = "\n".join(p.text for p in document.paragraphs)
+    assert text.index("Primera") < text.index("Segunda")
+    assert 'w:type="page"' in document.element.xml
+
+
+def test_elegir_idioma_ingles(client, wait_for_job, tesseract):
+    response = post(
+        client, "to-docx", ("page.png", text_photo("Hello world")), data={"language": "eng"}
+    )
+    download = finished_download(client, response, wait_for_job)
+    assert "Hello" in " ".join(docx_paragraphs(download.content))
+
+
+def test_idioma_no_soportado(client):
+    response = post(client, "to-docx", ("pagina.jpg", b"x"), data={"language": "fra"})
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "unsupported_language"
+
+
+def test_foto_sin_texto(client, wait_for_job, tesseract):
+    response = post(client, "to-docx", ("paisaje.png", plain_photo(size=(400, 300))))
+    assert response.status_code == 202
+    final = wait_for_job(client, response.json()["job_id"], timeout=30.0)
+    assert final["status"] == "failed"
+    assert final["error"] == "no_text_found"

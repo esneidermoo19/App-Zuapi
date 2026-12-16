@@ -2,6 +2,7 @@ import AudioConverter from "./features/audio/AudioConverter";
 import DocumentConverter from "./features/documents/DocumentConverter";
 import ImageBackgroundRemover from "./features/images/ImageBackgroundRemover";
 import PdfTools from "./features/pdf/PdfTools";
+import ImagesConverter from "./features/images/ImagesConverter";
 import {
   FileTextIcon,
   LockIcon,
@@ -67,6 +68,7 @@ export default function App() {
           <DocumentConverter />
           <ImageBackgroundRemover />
           <PdfTools />
+          <ImagesConverter />
         </div>
       </main>
 

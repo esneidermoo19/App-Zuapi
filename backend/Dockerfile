@@ -10,6 +10,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ffmpeg \
         libreoffice-writer \
+        tesseract-ocr \
+        tesseract-ocr-spa \
         fonts-dejavu \
     && rm -rf /var/lib/apt/lists/*
 

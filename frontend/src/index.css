@@ -838,3 +838,14 @@ button {
 .text-input::placeholder {
   color: var(--text-faint);
 }
+
+.tool-card__icon--photos {
+  --icon-bg: rgba(251, 191, 36, 0.14);
+  --icon-color: #fbbf24;
+}
+
+.field__note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}

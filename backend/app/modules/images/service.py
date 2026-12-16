@@ -10,6 +10,8 @@ from fastapi import HTTPException, UploadFile
 
 from app.core.config import settings
 from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing
+from app.core.uploads import JobError, http_error, start_job
+from app.modules.pdf.service import merge
 
 ALLOWED_FORMATS = ("jpg", "jpeg", "png", "webp")
 
@@ -124,3 +126,106 @@ def run_conversion(job: JobRecord, source: Path, output_name: str) -> None:
         mark_failed(job.job_id, "invalid_file")
         return
     mark_done(job.job_id, destination, output_name)
+
+
+# --- Fotos a PDF y fotos a DOCX (OCR) ---
+
+OCR_LANGUAGES = ("spa", "eng", "spa+eng")
+DEFAULT_OCR_LANGUAGE = "spa+eng"
+
+
+def validate_ocr_language(language: str | None) -> str:
+    """Valida el idioma del OCR; por defecto espanol e ingles."""
+
+    value = (language or DEFAULT_OCR_LANGUAGE).strip()
+    if value not in OCR_LANGUAGES:
+        raise http_error(
+            422,
+            "unsupported_language",
+            f"Idioma no soportado: '{value}'. Permitidos: {', '.join(OCR_LANGUAGES)}.",
+        )
+    return value
+
+
+def _find_tesseract() -> str | None:
+    """Localiza el binario de Tesseract en el PATH o rutas habituales."""
+    binary = shutil.which("tesseract")
+    if binary:
+        return binary
+    for candidate in (
+        "C:/Program Files/Tesseract-OCR/tesseract.exe",
+        "/usr/bin/tesseract",
+    ):
+        if Path(candidate).is_file():
+            return candidate
+    return None
+
+
+def _ocr_image(tesseract: str, source: Path, language: str) -> str:
+    """Normaliza la foto a PNG en escala de grises y devuelve el texto reconocido."""
+    import subprocess
+
+    from PIL import Image, ImageOps
+
+
+    normalized = source.with_name(f"{source.stem}_ocr.png")
+    with Image.open(source) as image:
+        image.load()
+        ImageOps.exif_transpose(image).convert("L").save(normalized, format="PNG")
+    completed = subprocess.run(
+        [tesseract, str(normalized), "stdout", "-l", language],
+        capture_output=True,
+        check=False,
+    )
+    if completed.returncode != 0:
+        raise JobError("ocr_failed")
+    return completed.stdout.decode("utf-8", errors="replace")
+
+
+def _paragraphs(text: str) -> list[str]:
+    """Agrupa las lineas del OCR en parrafos separados por lineas en blanco."""
+    blocks = [block for block in text.replace("\f", "\n").split("\n\n")]
+    paragraphs = []
+    for block in blocks:
+        joined = " ".join(line.strip() for line in block.splitlines() if line.strip())
+        if joined:
+            paragraphs.append(joined)
+    return paragraphs
+
+
+def images_to_docx(sources: list[Path], language: str, destination: Path) -> Path:
+    """Reconoce el texto de cada foto y lo escribe en un DOCX, una pagina por foto."""
+    from docx import Document
+    from docx.enum.text import WD_BREAK
+
+
+    tesseract = _find_tesseract()
+    if tesseract is None:
+        raise JobError("tesseract_unavailable")
+
+    pages = [_paragraphs(_ocr_image(tesseract, source, language)) for source in sources]
+    if not any(pages):
+        raise JobError("no_text_found")
+
+    document = Document()
+    for index, paragraphs in enumerate(pages):
+        if index > 0:
+            document.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+        for paragraph in paragraphs:
+            document.add_paragraph(paragraph)
+    document.save(str(destination))
+    return destination
+
+
+def start_images_to_pdf(job: JobRecord, sources: list[Path]) -> None:
+    """Lanza la conversion de fotos a PDF (una foto por pagina) en segundo plano."""
+
+    destination = job_workdir(job.job_id) / "output.pdf"
+    start_job(job, lambda: merge(sources, destination), "fotos.pdf")
+
+
+def start_images_to_docx(job: JobRecord, sources: list[Path], language: str) -> None:
+    """Lanza el OCR de las fotos a DOCX en segundo plano."""
+
+    destination = job_workdir(job.job_id) / "output.docx"
+    start_job(job, lambda: images_to_docx(sources, language, destination), "texto.docx")
