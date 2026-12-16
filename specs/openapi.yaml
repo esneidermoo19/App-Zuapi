@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Conversor API
-  version: 0.4.0
+  version: 0.5.0
 servers:
   - url: /api/v1
 paths:
@@ -95,10 +95,205 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /pdf/merge:
+    post:
+      summary: Crear un job que une PDF y fotos en un solo PDF
+      description: "Entradas: pdf, jpg, jpeg, png, webp. Minimo 2 archivos. La suma de tamanos no supera max_upload_mb. Errores del job: invalid_file."
+      operationId: mergePdf
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  description: "Archivos en el orden de subida. Maximo settings.max_files_per_job (20)."
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        "202":
+          description: Job creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "413":
+          description: "Archivo demasiado grande (code: file_too_large)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: "Formato no soportado, menos de 2 o mas de 20 archivos (code: unsupported_format, not_enough_files, too_many_files)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /pdf/split:
+    post:
+      summary: Crear un job que divide un PDF (salida .zip)
+      description: "Sin ranges divide pagina por pagina. Errores del job: invalid_file, page_out_of_range."
+      operationId: splitPdf
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                ranges:
+                  type: string
+                  description: "Opcional. Paginas o rangos separados por coma, base 1 (ej. 1-3,5,7-10)."
+      responses:
+        "202":
+          description: Job creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "413":
+          description: "Archivo demasiado grande (code: file_too_large)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: "Formato no soportado o rangos mal escritos (code: unsupported_format, invalid_ranges)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /images/remove-background:
     post:
       summary: Crear un job para quitar el fondo de una imagen
       operationId: removeBackground
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "202":
+          description: Job creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "413":
+          description: "Archivo demasiado grande (code: file_too_large)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: "Formato de entrada no soportado (code: unsupported_format)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /images/to-pdf:
+    post:
+      summary: Crear un job que convierte una o varias fotos en un PDF (una por pagina)
+      description: "Entradas: jpg, jpeg, png, webp. Errores del job: invalid_file."
+      operationId: imagesToPdf
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  description: "Archivos en el orden de subida. Maximo settings.max_files_per_job (20)."
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        "202":
+          description: Job creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "413":
+          description: "Archivo demasiado grande (code: file_too_large)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: "Formato no soportado o mas de 20 archivos (code: unsupported_format, too_many_files)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /images/to-docx:
+    post:
+      summary: Crear un job que extrae el texto de fotos con OCR a un DOCX editable
+      description: "Entradas: jpg, jpeg, png, webp. Un salto de pagina por foto. Errores del job: invalid_file, no_text_found."
+      operationId: imagesToDocx
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  description: "Archivos en el orden de subida. Maximo settings.max_files_per_job (20)."
+                  items:
+                    type: string
+                    format: binary
+                language:
+                  type: string
+                  description: "Idioma del OCR. Permitidos: spa, eng, spa+eng (por defecto)."
+      responses:
+        "202":
+          description: Job creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "413":
+          description: "Archivo demasiado grande (code: file_too_large)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: "Formato o idioma no soportado, o mas de 20 archivos (code: unsupported_format, unsupported_language, too_many_files)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /markdown/convert:
+    post:
+      summary: Crear un job que convierte XLSX, PDF o DOCX a Markdown
+      description: "Errores del job: invalid_file, no_text_found."
+      operationId: convertMarkdown
       requestBody:
         required: true
         content:
@@ -198,7 +393,7 @@ components:
           enum: [queued, processing, done, failed]
         error:
           type: [string, "null"]
-          description: "Codigo de error si status es failed (ej. invalid_file)"
+          description: "Codigo de error si status es failed (invalid_file, page_out_of_range, no_text_found)"
         download_url:
           type: [string, "null"]
     ErrorResponse:
