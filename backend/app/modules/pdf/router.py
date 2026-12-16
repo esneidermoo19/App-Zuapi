@@ -1,0 +1,52 @@
+from typing import Annotated
+
+from fastapi import APIRouter, File, Form, UploadFile
+
+from app.core import jobs
+from app.core.jobs import JobResponse
+from app.core.uploads import safe_stem, save_uploads, validate_extension, validate_file_count
+from app.modules.pdf import service
+
+router = APIRouter(prefix="/pdf", tags=["pdf"])
+
+
+@router.post("/merge", status_code=202, response_model=JobResponse)
+def merge_pdf(
+    files: Annotated[list[UploadFile], File()],
+) -> JobResponse:
+    """Crea un job que une PDF y fotos, en el orden de subida, en un solo PDF."""
+    validate_file_count(len(files), minimum=2)
+    for upload in files:
+        validate_extension(upload.filename, service.MERGE_FORMATS)
+
+    job = jobs.create_job()
+    try:
+        sources = save_uploads(files, job, service.MERGE_FORMATS)
+    except Exception:
+        jobs.delete_job(job.job_id)
+        raise
+
+    snapshot = jobs.to_response(job)
+    service.start_merge(job, sources, "unido.pdf")
+    return snapshot
+
+
+@router.post("/split", status_code=202, response_model=JobResponse)
+def split_pdf(
+    file: Annotated[UploadFile, File()],
+    ranges: Annotated[str | None, Form()] = None,
+) -> JobResponse:
+    """Crea un job que divide un PDF por paginas o rangos y entrega un zip."""
+    validate_extension(file.filename, service.SPLIT_FORMATS)
+    parsed = service.parse_ranges(ranges)
+
+    job = jobs.create_job()
+    try:
+        (source,) = save_uploads([file], job, service.SPLIT_FORMATS)
+    except Exception:
+        jobs.delete_job(job.job_id)
+        raise
+
+    snapshot = jobs.to_response(job)
+    service.start_split(job, source, parsed, safe_stem(file.filename, "documento"))
+    return snapshot

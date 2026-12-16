@@ -1,4 +1,4 @@
-# Imagen de produccion del backend (FastAPI + ffmpeg + LibreOffice + rembg).
+# Imagen de produccion del backend (FastAPI + ffmpeg + LibreOffice + Tesseract + rembg).
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -13,6 +13,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ffmpeg \
         libreoffice-writer \
+        tesseract-ocr \
+        tesseract-ocr-spa \
         fonts-dejavu \
     && rm -rf /var/lib/apt/lists/*
 

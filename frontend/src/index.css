@@ -735,3 +735,122 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* --- PDF: selector de operacion y lista ordenable --- */
+.tool-card__icon--pdf {
+  --icon-bg: rgba(52, 211, 153, 0.14);
+  --icon-color: #34d399;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.segmented__option {
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.segmented__option--active {
+  background: var(--surface-solid);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+.segmented__option:focus-within {
+  outline: 2px solid var(--accent-1);
+  outline-offset: 2px;
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-list__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 6px 8px 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.file-list__item svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--success);
+}
+
+.file-list__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-list__btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.file-list__btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.file-list__btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.text-input {
+  background-image: none;
+  padding-right: 14px;
+  cursor: text;
+}
+
+.text-input::placeholder {
+  color: var(--text-faint);
+}
+
+.tool-card__icon--photos {
+  --icon-bg: rgba(251, 191, 36, 0.14);
+  --icon-color: #fbbf24;
+}
+
+.field__note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.tool-card__icon--markdown {
+  --icon-bg: rgba(56, 189, 248, 0.14);
+  --icon-color: #7dd3fc;
+}

@@ -1,6 +1,9 @@
 import AudioConverter from "./features/audio/AudioConverter";
 import DocumentConverter from "./features/documents/DocumentConverter";
 import ImageBackgroundRemover from "./features/images/ImageBackgroundRemover";
+import PdfTools from "./features/pdf/PdfTools";
+import ImagesConverter from "./features/images/ImagesConverter";
+import MarkdownConverter from "./features/markdown/MarkdownConverter";
 import {
   FileTextIcon,
   LockIcon,
@@ -52,6 +55,14 @@ export default function App() {
               <WandSparklesIcon />
               Imágenes
             </span>
+            <span className="pill">
+              <FileTextIcon />
+              PDF
+            </span>
+            <span className="pill">
+              <FileTextIcon />
+              Markdown
+            </span>
           </div>
         </div>
       </section>
@@ -61,6 +72,9 @@ export default function App() {
           <AudioConverter />
           <DocumentConverter />
           <ImageBackgroundRemover />
+          <PdfTools />
+          <ImagesConverter />
+          <MarkdownConverter />
         </div>
       </main>
 

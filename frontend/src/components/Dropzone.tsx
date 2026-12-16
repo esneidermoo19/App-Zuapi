@@ -6,11 +6,31 @@ interface DropzoneProps {
   label: string;
   hint: string;
   accept: string;
-  onFile: (file: File | null) => void;
+  onFile?: (file: File | null) => void;
+  /** Con multiple, recibe todos los archivos soltados o elegidos, en orden. */
+  onFiles?: (files: File[]) => void;
+  multiple?: boolean;
 }
 
-export default function Dropzone({ id, label, hint, accept, onFile }: DropzoneProps) {
+export default function Dropzone({
+  id,
+  label,
+  hint,
+  accept,
+  onFile,
+  onFiles,
+  multiple = false,
+}: DropzoneProps) {
   const [dragging, setDragging] = useState(false);
+
+  const deliver = (list: FileList | null | undefined) => {
+    const files = Array.from(list ?? []);
+    if (multiple) {
+      onFiles?.(files);
+    } else {
+      onFile?.(files[0] ?? null);
+    }
+  };
 
   return (
     <>
@@ -26,7 +46,7 @@ export default function Dropzone({ id, label, hint, accept, onFile }: DropzonePr
         onDrop={(event) => {
           event.preventDefault();
           setDragging(false);
-          onFile(event.dataTransfer.files?.[0] ?? null);
+          deliver(event.dataTransfer.files);
         }}
       >
         <span className="dropzone__icon" aria-hidden="true">
@@ -39,7 +59,11 @@ export default function Dropzone({ id, label, hint, accept, onFile }: DropzonePr
         id={id}
         type="file"
         accept={accept}
-        onChange={(event) => onFile(event.target.files?.[0] ?? null)}
+        multiple={multiple}
+        onChange={(event) => {
+          deliver(event.target.files);
+          if (multiple) event.target.value = "";
+        }}
       />
     </>
   );

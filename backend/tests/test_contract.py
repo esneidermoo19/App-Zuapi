@@ -11,6 +11,11 @@ SPEC_PATHS = [
     "/audio/convert",
     "/documents/convert",
     "/images/remove-background",
+    "/images/to-pdf",
+    "/images/to-docx",
+    "/pdf/merge",
+    "/pdf/split",
+    "/markdown/convert",
     "/jobs/{job_id}",
     "/jobs/{job_id}/download",
 ]
