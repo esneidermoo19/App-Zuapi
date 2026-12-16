@@ -6,6 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     U2NET_HOME=/opt/u2net \
     HOME=/tmp \
+    NUMBA_CACHE_DIR=/tmp/numba_cache \
     STORAGE_DIR=/app/storage
 
 RUN apt-get update \
