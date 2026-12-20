@@ -41,3 +41,20 @@ Feature: Convertir documentos entre PDF y DOCX
   Scenario: Archivo demasiado grande
     When subo un archivo de 80 MB
     Then recibo un error 413 con el codigo "file_too_large"
+
+  Scenario: PDF con contenido lado a lado conserva la maquetacion
+    When subo un PDF con dos columnas de texto o una barra lateral
+    Then el DOCX no usa columnas de seccion ni saltos de columna
+    And cada columna queda en su propia celda de una tabla sin bordes
+
+  Scenario: Texto alineado sin bordes no se convierte en tabla
+    When subo un PDF con texto alineado en columnas sin lineas de tabla
+    Then el DOCX lo escribe como parrafos y no como una tabla invisible
+
+  Scenario: Tablas con bordes conservan el ancho de sus columnas
+    When subo un PDF con una tabla con bordes y columnas de distinto ancho
+    Then la rejilla de la tabla del DOCX usa el ancho real de cada columna
+
+  Scenario: Vinetas legibles
+    When el PDF usa vinetas de las fuentes Symbol o Wingdings
+    Then el DOCX muestra las vinetas como caracteres normales, por ejemplo "•"
