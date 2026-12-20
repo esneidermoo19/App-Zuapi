@@ -1,20 +1,101 @@
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import AudioConverter from "./features/audio/AudioConverter";
 import DocumentConverter from "./features/documents/DocumentConverter";
 import ImageBackgroundRemover from "./features/images/ImageBackgroundRemover";
 import PdfTools from "./features/pdf/PdfTools";
 import ImagesConverter from "./features/images/ImagesConverter";
 import MarkdownConverter from "./features/markdown/MarkdownConverter";
-import {
-  FileTextIcon,
-  LockIcon,
-  MusicIcon,
-  ShieldIcon,
-  TimerIcon,
-  WandSparklesIcon,
-  ZapIcon,
-} from "./components/icons";
+import { LockIcon, ShieldIcon, TimerIcon, ZapIcon } from "./components/icons";
+
+interface Tool {
+  id: string;
+  name: string;
+  /** Formatos de entrada y salida; "→" y "⇄" separan unos de otros. */
+  flow: string[];
+  panel: ReactNode;
+}
+
+const TOOLS: Tool[] = [
+  {
+    id: "audio",
+    name: "Convertir audio",
+    flow: ["mp3", "⇄", "wav", "ogg", "flac", "m4a"],
+    panel: <AudioConverter />,
+  },
+  {
+    id: "documentos",
+    name: "PDF y Word",
+    flow: ["pdf", "⇄", "docx"],
+    panel: <DocumentConverter />,
+  },
+  {
+    id: "fondo",
+    name: "Quitar fondo",
+    flow: ["jpg", "webp", "→", "png"],
+    panel: <ImageBackgroundRemover />,
+  },
+  {
+    id: "pdf",
+    name: "Unir o dividir PDF",
+    flow: ["pdf", "jpg", "→", "pdf", "zip"],
+    panel: <PdfTools />,
+  },
+  {
+    id: "fotos",
+    name: "Fotos a PDF o Word",
+    flow: ["jpg", "png", "→", "pdf", "docx"],
+    panel: <ImagesConverter />,
+  },
+  {
+    id: "markdown",
+    name: "Pasar a Markdown",
+    flow: ["xlsx", "pdf", "docx", "→", "md"],
+    panel: <MarkdownConverter />,
+  },
+];
+
+function toolFromHash(): string {
+  const id = window.location.hash.replace(/^#/, "");
+  return TOOLS.some((tool) => tool.id === id) ? id : TOOLS[0].id;
+}
+
+function Ext({ name }: { name: string }) {
+  return <span className={`ext ext--${name}`}>{name}</span>;
+}
 
 export default function App() {
+  const [active, setActive] = useState(toolFromHash);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    const onHashChange = () => setActive(toolFromHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const select = (id: string, focus = false) => {
+    setActive(id);
+    window.history.replaceState(null, "", `#${id}`);
+    if (focus) tabRefs.current[id]?.focus();
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const index = TOOLS.findIndex((tool) => tool.id === active);
+    let next: number | null = null;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+      next = (index + 1) % TOOLS.length;
+    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+      next = (index - 1 + TOOLS.length) % TOOLS.length;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = TOOLS.length - 1;
+    }
+    if (next === null) return;
+    event.preventDefault();
+    select(TOOLS[next].id, true);
+  };
+
   return (
     <div className="app">
       <header className="topbar">
@@ -25,76 +106,90 @@ export default function App() {
             </span>
             <span className="brand__name">Zuapi</span>
           </a>
-          <span className="topbar__badge">Gratis · sin registro</span>
+          <span className="topbar__note">Gratis y sin registro</span>
         </div>
       </header>
 
-      <section className="hero">
-        <div className="container">
-          <span className="hero__eyebrow">
-            <span className="hero__eyebrow-dot" aria-hidden="true" />
-            Todo en un solo lugar
-          </span>
-          <h1 className="hero__title">
-            Conversor de archivos <span className="hero__title-accent">al instante</span>
-          </h1>
-          <p className="hero__subtitle">
-            Audio, documentos e imágenes, procesados en segundo plano y listos para
-            descargar. Sin cuentas, sin complicaciones.
+      <main className="container workspace">
+        <div className="intro">
+          <h1 className="intro__title">Conversor de archivos</h1>
+          <p className="intro__subtitle">
+            Elige qué quieres hacer, suelta tu archivo y descarga el resultado.
           </p>
-          <div className="hero__pills">
-            <span className="pill">
-              <MusicIcon />
-              Audio
-            </span>
-            <span className="pill">
-              <FileTextIcon />
-              Documentos
-            </span>
-            <span className="pill">
-              <WandSparklesIcon />
-              Imágenes
-            </span>
-            <span className="pill">
-              <FileTextIcon />
-              PDF
-            </span>
-            <span className="pill">
-              <FileTextIcon />
-              Markdown
-            </span>
-          </div>
         </div>
-      </section>
 
-      <main className="container">
-        <div className="tools">
-          <AudioConverter />
-          <DocumentConverter />
-          <ImageBackgroundRemover />
-          <PdfTools />
-          <ImagesConverter />
-          <MarkdownConverter />
+        <div
+          className="picker"
+          role="tablist"
+          aria-label="Herramientas"
+          aria-orientation="vertical"
+          onKeyDown={handleKeyDown}
+        >
+          {TOOLS.map((tool) => {
+            const selected = tool.id === active;
+            return (
+              <button
+                key={tool.id}
+                ref={(node) => {
+                  tabRefs.current[tool.id] = node;
+                }}
+                type="button"
+                role="tab"
+                id={`tab-${tool.id}`}
+                aria-selected={selected}
+                aria-controls={`panel-${tool.id}`}
+                tabIndex={selected ? 0 : -1}
+                className={`picker__item${selected ? " picker__item--active" : ""}`}
+                onClick={() => select(tool.id)}
+              >
+                <span className="picker__name">{tool.name}</span>
+                <span className="picker__flow" aria-hidden="true">
+                  {tool.flow.map((part, index) =>
+                    part === "→" || part === "⇄" ? (
+                      <span key={index} className="picker__arrow">
+                        {part}
+                      </span>
+                    ) : (
+                      <Ext key={index} name={part} />
+                    ),
+                  )}
+                </span>
+              </button>
+            );
+          })}
         </div>
+
+        {TOOLS.map((tool) => (
+          <div
+            key={tool.id}
+            className="panel"
+            role="tabpanel"
+            id={`panel-${tool.id}`}
+            aria-labelledby={`tab-${tool.id}`}
+            hidden={tool.id !== active}
+          >
+            {tool.panel}
+          </div>
+        ))}
       </main>
 
       <footer className="site-footer">
         <div className="container site-footer__inner">
           <span>© {new Date().getFullYear()} Zuapi</span>
-          <div className="site-footer__points">
-            <span>
+          <ul className="site-footer__points">
+            <li>
               <ShieldIcon />
-              Privado
-            </span>
-            <span>
+              No guardamos el contenido de tus archivos
+            </li>
+            <li>
               <TimerIcon />
-              Procesado en segundo plano
-            </span>
-            <span>
+              Se procesan en segundo plano
+            </li>
+            <li>
               <LockIcon />
-              Archivos eliminados automáticamente
-            </span>
-          </div>
+              Se borran solos al poco tiempo
+            </li>
+          </ul>
         </div>
       </footer>
     </div>
