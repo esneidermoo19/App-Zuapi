@@ -1,0 +1,123 @@
+"""Maquetacion de la conversion PDF a DOCX (specs/documents/convert-documents.feature)."""
+
+from __future__ import annotations
+
+import pytest
+from docx import Document
+from docx.oxml.ns import qn
+
+from app.modules.documents.pdf_layout import polish_docx
+from app.modules.documents.service import _convert_pdf_to_docx
+
+LOREM = (
+    "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor "
+    "incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud "
+    "exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. "
+)
+
+
+def convert(tmp_path, build_page):
+    import pymupdf
+
+    source = tmp_path / "entrada.pdf"
+    document = pymupdf.open()
+    build_page(document.new_page())
+    document.save(str(source))
+    document.close()
+    destination = tmp_path / "salida.docx"
+    assert _convert_pdf_to_docx(source, destination)
+    return Document(str(destination))
+
+
+def test_pdf_lado_a_lado_sin_columnas_de_seccion(tmp_path):
+    import pymupdf
+
+    def build(page):
+        page.insert_textbox(pymupdf.Rect(50, 60, 290, 400), "COLUMNA IZQUIERDA. " + LOREM * 3)
+        page.insert_textbox(pymupdf.Rect(310, 60, 550, 400), "COLUMNA DERECHA. " + LOREM * 3)
+
+    document = convert(tmp_path, build)
+    body = document.element.body
+
+    assert not body.xpath(".//w:cols[@w:num>1]")
+    assert all(section.start_type != 1 for section in document.sections)  # 1 = NEW_COLUMN
+
+    tables = document.tables
+    assert len(tables) == 1
+    left, right = tables[0].rows[0].cells
+    assert "COLUMNA IZQUIERDA" in left.text and "COLUMNA DERECHA" not in left.text
+    assert "COLUMNA DERECHA" in right.text
+    borders = tables[0]._tbl.tblPr.find(qn("w:tblBorders"))
+    assert borders is not None
+    assert all(edge.get(qn("w:val")) == "nil" for edge in borders)
+
+
+def test_texto_alineado_sin_bordes_no_es_tabla(tmp_path):
+    rows = [
+        ("Descripcion", "Cant.", "Precio", "Total"),
+        ("Martillo de una 16 oz", "2", "$25.000", "$50.000"),
+        ("Caja de tornillos", "5", "$8.000", "$40.000"),
+        ("Pintura blanca galon", "1", "$65.000", "$65.000"),
+    ]
+
+    def build(page):
+        page.insert_text((50, 60), "Ferreteria El Martillo - Factura No. 000123", fontsize=14)
+        for index, row in enumerate(rows):
+            y = 110 + index * 18
+            for x, value in zip((50, 300, 380, 470), row, strict=True):
+                page.insert_text((x, y), value, fontsize=11)
+        page.insert_text((50, 220), "Gracias por su compra.", fontsize=10)
+
+    document = convert(tmp_path, build)
+
+    assert document.tables == []
+    assert "Martillo de una 16 oz" in "\n".join(p.text for p in document.paragraphs)
+
+
+def test_tabla_con_bordes_conserva_anchos(tmp_path):
+
+    edges = (60, 260, 340, 520)
+
+    def build(page):
+        top, row_height, rows = 80, 24, 3
+        for x in edges:
+            page.draw_line((x, top), (x, top + row_height * rows))
+        for row in range(rows + 1):
+            y = top + row * row_height
+            page.draw_line((edges[0], y), (edges[-1], y))
+        for row in range(rows):
+            for col in range(3):
+                page.insert_text(
+                    (edges[col] + 4, top + row * row_height + 16), f"celda {row}-{col}"
+                )
+
+    document = convert(tmp_path, build)
+
+    bordered = [t for t in document.tables if "celda 0-0" in t._tbl.xpath("string(.)")]
+    assert bordered
+    grid = [int(c.get(qn("w:w"))) for c in bordered[0]._tbl.tblGrid.findall(qn("w:gridCol"))]
+    assert len(grid) == 3
+    assert grid[0] > grid[1] * 2  # 200 pt frente a 80 pt en el PDF
+    first_row = bordered[0]._tbl.findall(qn("w:tr"))[0]
+    widths = [
+        int(float(tc.tcPr.find(qn("w:tcW")).get(qn("w:w"))))
+        for tc in first_row.findall(qn("w:tc"))
+    ]
+    assert grid == widths
+
+
+@pytest.mark.parametrize(("private", "visible"), [("\uf0b7", "\u2022"), ("\uf0a7", "\u25aa")])
+def test_vinetas_legibles(tmp_path, private, visible):
+    path = tmp_path / "vinetas.docx"
+    document = Document()
+    paragraph = document.add_paragraph()
+    bullet = paragraph.add_run(private)
+    bullet.font.name = "Symbol"
+    paragraph.add_run(" Primer punto")
+    document.save(str(path))
+
+    polish_docx(path)
+
+    result = Document(str(path))
+    assert result.paragraphs[0].text == f"{visible} Primer punto"
+    assert result.paragraphs[0].runs[0].font.name is None

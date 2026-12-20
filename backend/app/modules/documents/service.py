@@ -87,12 +87,22 @@ def _convert_pdf_to_docx(source: Path, destination: Path) -> bool:
     """Convierte un PDF a DOCX con pdf2docx. Devuelve True si el resultado es valido."""
     from pdf2docx import Converter
 
+    from app.modules.documents.pdf_layout import CONVERT_OPTIONS, apply_patches, polish_docx
+
+    apply_patches()
     converter = Converter(str(source))
     try:
-        converter.convert(str(destination))
+        converter.convert(str(destination), **CONVERT_OPTIONS)
     finally:
         converter.close()
-    return destination.is_file() and destination.stat().st_size > 0
+    if not destination.is_file() or destination.stat().st_size == 0:
+        return False
+    try:
+        polish_docx(destination)
+    except Exception:
+        # El retoque es cosmetico: si falla, se entrega el DOCX sin retocar.
+        pass
+    return True
 
 
 def _find_libreoffice() -> str | None:
