@@ -1086,6 +1086,11 @@ button {
   height: 18px;
 }
 
+/* Etiqueta "Tu dispositivo" de la seccion de descargas: tinta oscura sobre amarillo. */
+.download-card__tag {
+  color: var(--on-marker);
+}
+
 /* ===== Pie ===== */
 
 .site-footer {
