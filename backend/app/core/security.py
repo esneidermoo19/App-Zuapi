@@ -7,6 +7,8 @@ la extension (magic bytes) y que no es una "bomba" (zip, imagen o PDF desmesurad
 
 from __future__ import annotations
 
+import os
+import signal
 import subprocess
 import warnings
 import zipfile
@@ -127,14 +129,30 @@ def check_input(path: Path) -> None:
 
 
 def run_tool(args: list[str], **kwargs) -> subprocess.CompletedProcess:
-    """subprocess.run con lista de argumentos y tiempo maximo. Lanza UnsafeFileError(timeout)."""
+    """Ejecuta una herramienta externa (lista de argumentos, sin shell) con tiempo maximo.
+
+    Corre en su propio grupo de procesos: al agotarse el tiempo se mata el grupo entero, para
+    que no queden hijos vivos (soffice, por ejemplo, lanza soffice.bin como proceso hijo).
+    Lanza UnsafeFileError("timeout").
+    """
+    process = subprocess.Popen(
+        args,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+        **kwargs,
+    )
     try:
-        return subprocess.run(
-            args,
-            capture_output=True,
-            check=False,
-            timeout=settings.tool_timeout_seconds,
-            **kwargs,
-        )
+        stdout, stderr = process.communicate(timeout=settings.tool_timeout_seconds)
     except subprocess.TimeoutExpired as error:
+        _kill_process_group(process)
         raise UnsafeFileError(TIMEOUT) from error
+    return subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
+
+
+def _kill_process_group(process: subprocess.Popen) -> None:
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError, AttributeError):
+        process.kill()
+    process.communicate()

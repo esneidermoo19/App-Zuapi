@@ -102,6 +102,21 @@ def test_herramienta_externa_que_no_termina(monkeypatch):
     assert time.monotonic() - started < 4
 
 
+def test_timeout_no_deja_procesos_hijos(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.setattr(settings, "tool_timeout_seconds", 1)
+    pid_file = tmp_path / "hijo.pid"
+    script = f"sleep 30 & echo $! > {pid_file}; wait"
+    with pytest.raises(security.UnsafeFileError):
+        security.run_tool(["sh", "-c", script])
+    child = int(pid_file.read_text())
+    time.sleep(0.2)
+    status = Path(f"/proc/{child}/status")
+    # Muerto: ya no existe, o queda como zombi a la espera de que init lo recoja.
+    assert not status.exists() or "State:\tZ" in status.read_text()
+
+
 def test_muchas_conversiones_a_la_vez(monkeypatch):
     monkeypatch.setattr(settings, "max_concurrent_jobs", 2)
     running = 0
