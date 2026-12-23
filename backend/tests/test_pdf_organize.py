@@ -108,6 +108,15 @@ def test_archivo_corrupto(client, wait_for_job):
     assert final["error"] == "invalid_file"
 
 
+def test_pdf_con_demasiadas_paginas(client, wait_for_job, monkeypatch):
+    monkeypatch.setattr(settings, "max_pdf_pages", 2)
+    response = post_organize(client, make_pdf(3), "1")
+    assert response.status_code == 202
+    final = wait_for_job(client, response.json()["job_id"])
+    assert final["status"] == "failed"
+    assert final["error"] == "file_too_complex"
+
+
 def test_archivo_demasiado_grande(client, monkeypatch):
     monkeypatch.setattr(settings, "max_upload_mb", 1)
     response = post_organize(client, b"0" * (2 * 1024 * 1024), "1")

@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import shutil
-import threading
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
 
 from app.core.config import settings
-from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing
+from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing, start_background
+from app.core.security import UnsafeFileError, check_input, run_tool
 from app.core.uploads import JobError, http_error, start_job
 from app.modules.pdf.service import merge
 
@@ -107,17 +107,18 @@ def _remove_background(source: Path, destination: Path) -> bool:
 
 def start_conversion(job: JobRecord, source: Path, output_name: str) -> None:
     """Lanza el quitado de fondo en segundo plano sin bloquear la respuesta HTTP."""
-    threading.Thread(
-        target=run_conversion,
-        args=(job, source, output_name),
-        daemon=True,
-    ).start()
+    start_background(run_conversion, job, source, output_name)
 
 
 def run_conversion(job: JobRecord, source: Path, output_name: str) -> None:
     """Procesa la imagen en segundo plano y actualiza el estado del job."""
     mark_processing(job.job_id)
     destination = job_workdir(job.job_id) / f"output.{TARGET_FORMAT}"
+    try:
+        check_input(source)
+    except UnsafeFileError as error:
+        mark_failed(job.job_id, error.code)
+        return
     try:
         ok = _remove_background(source, destination)
     except Exception:
@@ -163,20 +164,13 @@ def _find_tesseract() -> str | None:
 
 def _ocr_image(tesseract: str, source: Path, language: str) -> str:
     """Normaliza la foto a PNG en escala de grises y devuelve el texto reconocido."""
-    import subprocess
-
     from PIL import Image, ImageOps
-
 
     normalized = source.with_name(f"{source.stem}_ocr.png")
     with Image.open(source) as image:
         image.load()
         ImageOps.exif_transpose(image).convert("L").save(normalized, format="PNG")
-    completed = subprocess.run(
-        [tesseract, str(normalized), "stdout", "-l", language],
-        capture_output=True,
-        check=False,
-    )
+    completed = run_tool([tesseract, str(normalized), "stdout", "-l", language])
     if completed.returncode != 0:
         raise JobError("ocr_failed")
     return completed.stdout.decode("utf-8", errors="replace")
@@ -221,11 +215,13 @@ def start_images_to_pdf(job: JobRecord, sources: list[Path]) -> None:
     """Lanza la conversion de fotos a PDF (una foto por pagina) en segundo plano."""
 
     destination = job_workdir(job.job_id) / "output.pdf"
-    start_job(job, lambda: merge(sources, destination), "fotos.pdf")
+    start_job(job, lambda: merge(sources, destination), "fotos.pdf", sources)
 
 
 def start_images_to_docx(job: JobRecord, sources: list[Path], language: str) -> None:
     """Lanza el OCR de las fotos a DOCX en segundo plano."""
 
     destination = job_workdir(job.job_id) / "output.docx"
-    start_job(job, lambda: images_to_docx(sources, language, destination), "texto.docx")
+    start_job(
+        job, lambda: images_to_docx(sources, language, destination), "texto.docx", sources
+    )

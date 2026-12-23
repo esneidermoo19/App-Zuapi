@@ -64,6 +64,10 @@ Feature: Pantalla de organizar paginas de un PDF
     When elijo un PDF protegido con contrasena
     Then se muestra una alerta que menciona "contraseña"
 
+  Scenario: PDF con demasiadas paginas
+    When el job termina en estado "failed" con el error "file_too_complex"
+    Then se muestra una alerta que menciona "demasiado grande o complejo"
+
   Scenario: No hay conexion con el servidor
     When guardo y el servidor no responde
     Then se muestra una alerta que menciona "servidor"

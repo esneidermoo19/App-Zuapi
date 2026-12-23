@@ -52,6 +52,12 @@ Feature: Organizar las paginas de un PDF
     Then el job termina en estado "failed"
     And el error indica "invalid_file"
 
+  Scenario: PDF con demasiadas paginas
+    Given el maximo de paginas por PDF es 1000
+    When subo un PDF de 1001 paginas
+    Then el job termina en estado "failed"
+    And el error indica "file_too_complex"
+
   Scenario: Archivo demasiado grande
     When subo un archivo de 80 MB
     Then recibo un error 413 con el codigo "file_too_large"

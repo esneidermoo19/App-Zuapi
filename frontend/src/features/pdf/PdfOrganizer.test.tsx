@@ -183,6 +183,15 @@ test("PDF con contrasena", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("contraseña");
 });
 
+test("PDF con demasiadas paginas", async () => {
+  const reply = { job_id: "abc", status: "failed", error: "file_too_complex" };
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => reply })));
+  await openOrganizer();
+  click("Girar página 1");
+  click("Guardar PDF");
+  expect(await screen.findByRole("alert")).toHaveTextContent("demasiado grande o complejo");
+});
+
 test("sin conexion con el servidor", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
   await openOrganizer();

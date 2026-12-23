@@ -176,7 +176,7 @@ paths:
   /pdf/organize:
     post:
       summary: Crear un job que reordena, gira y quita paginas de un PDF
-      description: "Las paginas que no aparecen en pages se quitan. Errores del job: invalid_file, page_out_of_range."
+      description: "Las paginas que no aparecen en pages se quitan. Errores del job: invalid_file, file_too_complex, page_out_of_range."
       operationId: organizePdf
       requestBody:
         required: true
@@ -432,7 +432,7 @@ components:
           enum: [queued, processing, done, failed]
         error:
           type: [string, "null"]
-          description: "Codigo de error si status es failed (invalid_file, page_out_of_range, no_text_found)"
+          description: "Codigo de error si status es failed (invalid_file, file_too_complex, timeout, page_out_of_range, no_text_found)"
         download_url:
           type: [string, "null"]
     ErrorResponse:
