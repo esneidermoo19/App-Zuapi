@@ -8,3 +8,13 @@ dist/
 .env
 storage/
 *.log
+
+# Aplicaciones instalables
+apps/windows/build/
+*.syso
+apps/android/.gradle/
+apps/android/build/
+apps/android/app/build/
+local.properties
+*.jks
+*.keystore

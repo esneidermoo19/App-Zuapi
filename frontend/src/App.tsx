@@ -9,7 +9,9 @@ import PdfCompressor from "./features/pdf/PdfCompressor";
 import PdfProtect from "./features/pdf/PdfProtect";
 import ImagesConverter from "./features/images/ImagesConverter";
 import MarkdownConverter from "./features/markdown/MarkdownConverter";
-import { LockIcon, ShieldIcon, TimerIcon, ZapIcon } from "./components/icons";
+import Downloads from "./features/downloads/Downloads";
+import { isInstalledApp } from "./features/downloads/platform";
+import { DownloadIcon, LockIcon, ShieldIcon, TimerIcon, ZapIcon } from "./components/icons";
 
 interface Tool {
   id: string;
@@ -82,6 +84,8 @@ const TOOLS: Tool[] = [
   },
 ];
 
+const DOWNLOADS_HASH = "#descargar";
+
 function toolFromHash(): string {
   const id = window.location.hash.replace(/^#/, "");
   return TOOLS.some((tool) => tool.id === id) ? id : TOOLS[0].id;
@@ -93,10 +97,17 @@ function Ext({ name }: { name: string }) {
 
 export default function App() {
   const [active, setActive] = useState(toolFromHash);
+  const [installed] = useState(isInstalledApp);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
-    const onHashChange = () => setActive(toolFromHash());
+    // Al abrir un enlace directo, el navegador busca la seccion antes de que React la pinte.
+    if (window.location.hash === DOWNLOADS_HASH) {
+      document.getElementById("descargar")?.scrollIntoView?.();
+    }
+    const onHashChange = () => {
+      if (window.location.hash !== DOWNLOADS_HASH) setActive(toolFromHash());
+    };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
@@ -134,7 +145,15 @@ export default function App() {
             </span>
             <span className="brand__name">Zuapi</span>
           </a>
-          <span className="topbar__note">Gratis y sin registro</span>
+          <div className="topbar__end">
+            <span className="topbar__note">Gratis y sin registro</span>
+            {!installed && (
+              <a className="topbar__download" href={DOWNLOADS_HASH}>
+                <DownloadIcon />
+                Descargar la app
+              </a>
+            )}
+          </div>
         </div>
       </header>
 
@@ -200,6 +219,8 @@ export default function App() {
           </div>
         ))}
       </main>
+
+      {!installed && <Downloads />}
 
       <footer className="site-footer">
         <div className="container site-footer__inner">
