@@ -35,11 +35,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("muestra las tres opciones", () => {
+test("muestra las opciones Poner y Quitar contraseña", () => {
   render(<PdfProtect />);
   expect(screen.getByRole("radio", { name: "Poner contraseña" })).toBeChecked();
   expect(screen.getByRole("radio", { name: "Quitar contraseña" })).toBeInTheDocument();
-  expect(screen.getByRole("radio", { name: "Marca de agua" })).toBeInTheDocument();
 });
 
 test("poner contraseña: envia el archivo y la contraseña, y permite descargar", async () => {
@@ -89,49 +88,6 @@ test("cambiar de opcion conserva el archivo y borra la contraseña", () => {
   choose("Quitar contraseña");
   expect(screen.getByText("contrato.pdf")).toBeInTheDocument();
   expect(screen.getByLabelText("Contraseña actual")).toHaveValue("");
-});
-
-test("marca de agua por defecto: icono en el centro", async () => {
-  const fetchMock = mockJob();
-  render(<PdfProtect pollIntervalMs={10} />);
-  choose("Marca de agua");
-  chooseFile();
-  press("Agregar marca");
-  await screen.findByRole("link", { name: "Descargar" });
-
-  const { url, body } = sent(fetchMock);
-  expect(url).toBe("/api/v1/pdf/watermark");
-  expect(body.get("icon")).toBe("true");
-  expect(body.get("layout")).toBe("center");
-  expect(body.has("text")).toBe(false);
-});
-
-test("marca con texto y posicion: se ve en la vista previa y se envia", async () => {
-  const fetchMock = mockJob();
-  render(<PdfProtect pollIntervalMs={10} />);
-  choose("Marca de agua");
-  chooseFile();
-  type("Texto (opcional)", "Confidencial");
-  choose("Repetida");
-  expect(
-    screen.getByRole("img", { name: "Vista previa de la marca de agua" }),
-  ).toHaveTextContent("Confidencial");
-  press("Agregar marca");
-  await screen.findByRole("link", { name: "Descargar" });
-
-  const { body } = sent(fetchMock);
-  expect(body.get("text")).toBe("Confidencial");
-  expect(body.get("layout")).toBe("tile");
-});
-
-test("marca vacia: boton deshabilitado", () => {
-  render(<PdfProtect />);
-  choose("Marca de agua");
-  chooseFile();
-  fireEvent.click(screen.getByLabelText("Icono de Zuapi"));
-  expect(screen.getByRole("button", { name: "Agregar marca" })).toBeDisabled();
-  type("Texto (opcional)", "Borrador");
-  expect(screen.getByRole("button", { name: "Agregar marca" })).toBeEnabled();
 });
 
 test.each([

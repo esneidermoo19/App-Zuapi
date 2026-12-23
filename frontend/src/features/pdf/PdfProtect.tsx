@@ -4,20 +4,12 @@ import Spinner from "../../components/Spinner";
 import StatusBadge from "../../components/StatusBadge";
 import { AlertCircleIcon, CheckIcon, DownloadIcon, LockIcon } from "../../components/icons";
 import { useConversionJob } from "../../hooks/useConversionJob";
-import WatermarkPreview, { type WatermarkLayout } from "./WatermarkPreview";
 
-type Mode = "protect" | "unlock" | "watermark";
+type Mode = "protect" | "unlock";
 
-const MODES: { id: Mode; label: string; action: string }[] = [
-  { id: "protect", label: "Poner contraseña", action: "Poner contraseña" },
-  { id: "unlock", label: "Quitar contraseña", action: "Quitar contraseña" },
-  { id: "watermark", label: "Marca de agua", action: "Agregar marca" },
-];
-
-const LAYOUTS: { id: WatermarkLayout; label: string }[] = [
-  { id: "center", label: "Centro" },
-  { id: "tile", label: "Repetida" },
-  { id: "corner", label: "Esquina" },
+const MODES: { id: Mode; label: string }[] = [
+  { id: "protect", label: "Poner contraseña" },
+  { id: "unlock", label: "Quitar contraseña" },
 ];
 
 const FAILURES: Record<string, string> = {
@@ -42,9 +34,6 @@ export default function PdfProtect({ pollIntervalMs, maxPollAttempts }: PdfProte
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [text, setText] = useState("");
-  const [icon, setIcon] = useState(true);
-  const [layout, setLayout] = useState<WatermarkLayout>("center");
   const job = useConversionJob({ pollIntervalMs, maxPollAttempts, failureMessage });
 
   /** Aplica un cambio y descarta el resultado anterior, que ya no corresponde. */
@@ -60,9 +49,7 @@ export default function PdfProtect({ pollIntervalMs, maxPollAttempts }: PdfProte
       setShowPassword(false);
     });
 
-  const mark = text.trim();
-  const ready = mode === "watermark" ? icon || mark !== "" : password !== "";
-  const canSubmit = !job.busy && file !== null && ready;
+  const canSubmit = !job.busy && file !== null && password !== "";
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -70,13 +57,7 @@ export default function PdfProtect({ pollIntervalMs, maxPollAttempts }: PdfProte
 
     const formData = new FormData();
     formData.append("file", file);
-    if (mode === "watermark") {
-      if (mark) formData.append("text", mark);
-      formData.append("icon", String(icon));
-      formData.append("layout", layout);
-    } else {
-      formData.append("password", password);
-    }
+    formData.append("password", password);
     void job.submit(`/api/v1/pdf/${mode}`, formData);
   };
 
@@ -88,12 +69,12 @@ export default function PdfProtect({ pollIntervalMs, maxPollAttempts }: PdfProte
         </div>
         <div className="tool-card__titles">
           <h2>Proteger PDF</h2>
-          <p>Ponle o quítale la contraseña, o agrégale una marca de agua.</p>
+          <p>Ponle una contraseña o quítale la que ya conoces.</p>
         </div>
       </div>
 
       <form className="tool-form" onSubmit={handleSubmit}>
-        <fieldset className="segmented segmented--three">
+        <fieldset className="segmented">
           <legend className="visually-hidden">Operación</legend>
           {MODES.map((option) => (
             <label
@@ -129,87 +110,38 @@ export default function PdfProtect({ pollIntervalMs, maxPollAttempts }: PdfProte
           )}
         </div>
 
-        {mode === "watermark" ? (
-          <div className="watermark-options">
-            <div className="watermark-options__fields">
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={icon}
-                  onChange={(event) => change(() => setIcon(event.target.checked))}
-                />
-                Icono de Zuapi
-              </label>
-              <div className="field">
-                <label className="field__label" htmlFor="pdf-watermark-text">
-                  Texto (opcional)
-                </label>
-                <input
-                  id="pdf-watermark-text"
-                  className="select text-input"
-                  type="text"
-                  maxLength={60}
-                  placeholder="Ej. Confidencial"
-                  value={text}
-                  onChange={(event) => change(() => setText(event.target.value))}
-                />
-              </div>
-              <fieldset className="segmented segmented--three">
-                <legend className="visually-hidden">Posición</legend>
-                {LAYOUTS.map((option) => (
-                  <label
-                    key={option.id}
-                    className={`segmented__option${layout === option.id ? " segmented__option--active" : ""}`}
-                  >
-                    <input
-                      className="visually-hidden"
-                      type="radio"
-                      name="pdf-watermark-layout"
-                      value={option.id}
-                      checked={layout === option.id}
-                      onChange={() => change(() => setLayout(option.id))}
-                    />
-                    {option.label}
-                  </label>
-                ))}
-              </fieldset>
-            </div>
-            <WatermarkPreview text={mark} icon={icon} layout={layout} />
+        <div className="field">
+          <label className="field__label" htmlFor="pdf-password">
+            {mode === "protect" ? "Contraseña nueva" : "Contraseña actual"}
+          </label>
+          <div className="password-row">
+            <input
+              id="pdf-password"
+              className="select text-input"
+              type={showPassword ? "text" : "password"}
+              autoComplete={mode === "protect" ? "new-password" : "off"}
+              maxLength={40}
+              value={password}
+              onChange={(event) => change(() => setPassword(event.target.value))}
+            />
+            <button
+              type="button"
+              className="password-row__toggle"
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? "Ocultar" : "Mostrar"}
+            </button>
           </div>
-        ) : (
-          <div className="field">
-            <label className="field__label" htmlFor="pdf-password">
-              {mode === "protect" ? "Contraseña nueva" : "Contraseña actual"}
-            </label>
-            <div className="password-row">
-              <input
-                id="pdf-password"
-                className="select text-input"
-                type={showPassword ? "text" : "password"}
-                autoComplete={mode === "protect" ? "new-password" : "off"}
-                maxLength={40}
-                value={password}
-                onChange={(event) => change(() => setPassword(event.target.value))}
-              />
-              <button
-                type="button"
-                className="password-row__toggle"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? "Ocultar" : "Mostrar"}
-              </button>
-            </div>
-            <p className="field__note">
-              {mode === "protect"
-                ? "Guárdala bien: no la conservamos y sin ella el PDF no se puede abrir."
-                : "Escribe la contraseña con la que abres el PDF."}
-            </p>
-          </div>
-        )}
+          <p className="field__note">
+            {mode === "protect"
+              ? "Guárdala bien: no la conservamos y sin ella el PDF no se puede abrir."
+              : "Escribe la contraseña con la que abres el PDF."}
+          </p>
+        </div>
 
         <button className="btn btn--primary" type="submit" disabled={!canSubmit}>
           {job.busy && <Spinner />}
-          {MODES.find((option) => option.id === mode)?.action}
+          {MODES.find((option) => option.id === mode)?.label}
         </button>
       </form>
 

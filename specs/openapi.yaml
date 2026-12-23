@@ -255,54 +255,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /pdf/watermark:
-    post:
-      summary: Crear un job que agrega una marca de agua a todas las paginas
-      description: "Lleva el icono de Zuapi, un texto o los dos. Errores del job: invalid_file, pdf_protected."
-      operationId: watermarkPdf
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [file]
-              properties:
-                file:
-                  type: string
-                  format: binary
-                text:
-                  type: string
-                  maxLength: 60
-                  description: "Opcional. Texto de la marca, solo o junto al icono."
-                icon:
-                  type: boolean
-                  default: true
-                  description: "Incluye el icono de Zuapi."
-                layout:
-                  type: string
-                  enum: [center, tile, corner]
-                  default: center
-      responses:
-        "202":
-          description: Job creado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Job"
-        "413":
-          description: "Archivo demasiado grande (code: file_too_large)"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "422":
-          description: "Formato no soportado, marca vacia, texto largo o posicion desconocida (code: unsupported_format, empty_watermark, watermark_text_too_long, invalid_layout)"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
   /images/remove-background:
     post:
       summary: Crear un job para quitar el fondo de una imagen

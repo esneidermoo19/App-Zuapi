@@ -1,9 +1,8 @@
 Feature: Pantalla de proteger PDF
-  Como usuario quiero poner o quitar la contrasena de un PDF y agregarle
-  una marca de agua viendo antes como queda.
+  Como usuario quiero poner o quitar la contrasena de un PDF sin salir de la pagina.
 
   Background:
-    Given la pantalla muestra las opciones "Poner contraseña", "Quitar contraseña" y "Marca de agua"
+    Given la pantalla muestra las opciones "Poner contraseña" y "Quitar contraseña"
 
   Scenario: Poner contrasena
     Given elegi un PDF
@@ -24,20 +23,6 @@ Feature: Pantalla de proteger PDF
     Given elegi un PDF y escribi una contrasena
     When cambio de opcion
     Then el PDF sigue elegido y la contrasena queda vacia
-
-  Scenario: Marca de agua por defecto
-    Given elegi la opcion "Marca de agua" y un PDF
-    When pulso "Agregar marca"
-    Then la app envia el archivo con el icono y la posicion "center" a POST /api/v1/pdf/watermark
-
-  Scenario: Marca con texto y posicion
-    When escribo "Confidencial" y elijo "Repetida"
-    Then la vista previa muestra el texto
-    And la app envia ese texto y la posicion "tile"
-
-  Scenario: Marca vacia
-    When desactivo el icono y no hay texto
-    Then el boton "Agregar marca" esta deshabilitado
 
   Scenario: Conversion exitosa
     When el job termina en estado "done"

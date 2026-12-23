@@ -11,8 +11,7 @@
 - Markdown: convertir XLSX, PDF o DOCX a Markdown (.md).
 
 ## Alcance (v3)
-- PDF: poner contrasena (AES-256), quitar la contrasena que el usuario ya conoce y agregar marca de agua
-  (icono de Zuapi, texto o ambos).
+- PDF: poner contrasena (AES-256) y quitar la contrasena que el usuario ya conoce.
 
 ## Principios
 1. Privacidad: los archivos se borran automaticamente; no se registran contenidos ni contrasenas.
