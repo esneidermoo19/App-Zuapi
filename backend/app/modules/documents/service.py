@@ -1,8 +1,10 @@
-"""Logica de conversion de documentos: PDF a DOCX (pdf2docx) y DOCX a PDF (LibreOffice)."""
+"""Logica de conversion de documentos: PDF a DOCX (pdf2docx), Word y Excel a PDF (LibreOffice)."""
 
 from __future__ import annotations
 
+import os
 import shutil
+import signal
 import subprocess
 import threading
 from pathlib import Path
@@ -11,10 +13,16 @@ from fastapi import HTTPException, UploadFile
 
 from app.core.config import settings
 from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing
+from app.core.uploads import JobError
+from app.modules.documents.office import ensure_valid_office_file
+from app.modules.documents.sheet_layout import fit_columns_to_page
 
-ALLOWED_FORMATS = ("pdf", "docx")
+TARGET_BY_SOURCE = {"pdf": "docx", "docx": "pdf", "doc": "pdf", "xlsx": "pdf", "xls": "pdf"}
 
-TARGET_BY_SOURCE = {"pdf": "docx", "docx": "pdf"}
+ALLOWED_FORMATS = tuple(TARGET_BY_SOURCE)
+
+# Un Excel con cientos de miles de filas puede tardar muchisimo en paginarse.
+LIBREOFFICE_TIMEOUT_SECONDS = 110
 
 CHUNK_SIZE = 1024 * 1024
 
@@ -120,31 +128,69 @@ def _find_libreoffice() -> str | None:
     return None
 
 
-def _convert_docx_to_pdf(soffice: str, source: Path, destination: Path, profile: Path) -> bool:
-    """Convierte un DOCX a PDF con LibreOffice headless usando un perfil propio.
+def _kill_process_group(process: subprocess.Popen) -> None:
+    if hasattr(os, "killpg"):
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    else:
+        process.kill()
+    process.wait()
+
+
+def _run_libreoffice(soffice: str, source: Path, target_format: str, profile: Path) -> Path | None:
+    """Convierte un archivo con LibreOffice headless usando un perfil propio.
 
     Un perfil distinto por job evita el choque del lock de perfil cuando varias
-    conversiones corren al mismo tiempo.
+    conversiones corren al mismo tiempo. Devuelve None si no se genero el resultado.
     """
+    outdir = source.parent / "converted"
+    command = [
+        soffice,
+        "--headless",
+        f"-env:UserInstallation={profile.as_uri()}",
+        "--convert-to",
+        target_format,
+        "--outdir",
+        str(outdir),
+        str(source),
+    ]
     try:
-        completed = subprocess.run(
-            [
-                soffice,
-                "--headless",
-                f"-env:UserInstallation={profile.as_uri()}",
-                "--convert-to",
-                "pdf",
-                "--outdir",
-                str(destination.parent),
-                str(source),
-            ],
-            capture_output=True,
-            check=False,
+        # `soffice` es un script que lanza otro proceso: con sesion propia se pueden
+        # terminar los dos si se agota el tiempo.
+        process = subprocess.Popen(
+            command,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
         )
     except OSError:
-        return False
-    produced = destination.parent / f"{source.stem}.pdf"
-    if completed.returncode != 0 or not produced.is_file() or produced.stat().st_size == 0:
+        return None
+    try:
+        returncode = process.wait(timeout=LIBREOFFICE_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired as error:
+        _kill_process_group(process)
+        raise JobError("conversion_timeout") from error
+    produced = outdir / f"{source.stem}.{target_format}"
+    if returncode != 0 or not produced.is_file() or produced.stat().st_size == 0:
+        return None
+    return produced
+
+
+def _convert_office_to_pdf(soffice: str, source: Path, destination: Path, profile: Path) -> bool:
+    """Convierte un Word o Excel a PDF. Devuelve True si el resultado es valido."""
+    ensure_valid_office_file(source)
+    printable: Path | None = source
+    if source.suffix == ".xls":
+        # El ajuste de columnas se hace sobre XLSX, asi que el formato antiguo pasa antes por el.
+        printable = _run_libreoffice(soffice, source, "xlsx", profile)
+        if printable is None:
+            return False
+    if printable.suffix == ".xlsx":
+        printable = fit_columns_to_page(printable)
+    produced = _run_libreoffice(soffice, printable, "pdf", profile)
+    if produced is None:
         return False
     produced.replace(destination)
     return True
@@ -172,7 +218,10 @@ def run_conversion(job: JobRecord, source: Path, target_format: str, output_name
                 mark_failed(job.job_id, "libreoffice_unavailable")
                 return
             profile = job_workdir(job.job_id) / "lo_profile"
-            ok = _convert_docx_to_pdf(soffice, source, destination, profile)
+            ok = _convert_office_to_pdf(soffice, source, destination, profile)
+    except JobError as error:
+        mark_failed(job.job_id, error.code)
+        return
     except Exception:
         ok = False
     if not ok:

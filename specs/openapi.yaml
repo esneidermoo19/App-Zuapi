@@ -62,7 +62,8 @@ paths:
 
   /documents/convert:
     post:
-      summary: Crear un job de conversion de documentos (PDF a DOCX o DOCX a PDF)
+      summary: Crear un job de conversion de documentos (PDF a DOCX, o Word y Excel a PDF)
+      description: "Entradas: pdf (sale DOCX); doc, docx, xls, xlsx (sale PDF). Errores del job: invalid_file, password_protected, conversion_timeout, libreoffice_unavailable."
       operationId: convertDocument
       requestBody:
         required: true

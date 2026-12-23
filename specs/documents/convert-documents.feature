@@ -1,5 +1,5 @@
-Feature: Convertir documentos entre PDF y DOCX
-  Como usuario quiero convertir un PDF a Word o un Word a PDF
+Feature: Convertir documentos entre PDF, Word y Excel
+  Como usuario quiero convertir un PDF a Word, o un Word o Excel a PDF,
   para poder editar o compartir el documento.
 
   Background:
@@ -22,6 +22,46 @@ Feature: Convertir documentos entre PDF y DOCX
     When subo varios archivos "a.docx" y "b.docx" validos al mismo tiempo
     Then todos los jobs terminan en estado "done"
     And puedo descargar cada resultado con extension ".pdf"
+
+  Scenario: Conversion exitosa de Excel a PDF
+    When subo un archivo "ventas.xlsx" valido con varias hojas
+    Then al consultar el job termina en estado "done"
+    And puedo descargar un archivo con extension ".pdf"
+    And el PDF contiene los datos de todas las hojas visibles
+
+  Scenario: Formatos antiguos de Office a PDF
+    When subo un archivo "carta.doc" o "ventas.xls" valido
+    Then al consultar el job termina en estado "done"
+    And puedo descargar un archivo con extension ".pdf"
+
+  Scenario: Hoja de Excel ancha
+    When subo un Excel con mas columnas de las que caben en una pagina vertical
+    Then la hoja sale en horizontal y se reduce para que quepan todas sus columnas
+    And ninguna fila queda partida entre paginas
+
+  Scenario: Hoja de Excel demasiado ancha para una pagina
+    When subo un Excel que en una sola pagina quedaria ilegible
+    Then la hoja se reparte a lo ancho en varias paginas con un tamano legible
+
+  Scenario: Excel con impresion ya configurada
+    Given una hoja con ajuste a pagina, escala o saltos de columna propios
+    When subo el archivo
+    Then el PDF respeta esa configuracion
+
+  Scenario: Archivo de Office corrupto
+    When subo un archivo ".docx", ".doc", ".xlsx" o ".xls" cuyo contenido no es de ese formato
+    Then el job termina en estado "failed"
+    And el error indica "invalid_file"
+
+  Scenario: Archivo de Office con contrasena
+    When subo un DOCX o XLSX protegido con contrasena de apertura
+    Then el job termina en estado "failed"
+    And el error indica "password_protected"
+
+  Scenario: La conversion a PDF tarda demasiado
+    When LibreOffice supera el tiempo maximo de conversion
+    Then el job termina en estado "failed"
+    And el error indica "conversion_timeout"
 
   Scenario: Almacenamiento temporal con ruta relativa
     Given el almacenamiento temporal se configura con una ruta relativa

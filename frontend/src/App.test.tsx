@@ -19,7 +19,8 @@ test("muestra el selector con todas las herramientas", () => {
     .map((tab) => tab.querySelector(".picker__name")?.textContent);
   expect(names).toEqual([
     "Convertir audio",
-    "PDF y Word",
+    "PDF a Word",
+    "Word y Excel a PDF",
     "Quitar fondo",
     "Unir o dividir PDF",
     "Fotos a PDF o Word",
@@ -75,7 +76,7 @@ test("la flecha hacia abajo pasa a la siguiente herramienta y le da el foco", ()
   audio.focus();
   fireEvent.keyDown(audio, { key: "ArrowDown" });
 
-  const next = screen.getByRole("tab", { name: /pdf y word/i });
+  const next = screen.getByRole("tab", { name: /pdf a word/i });
   expect(next).toHaveAttribute("aria-selected", "true");
   expect(next).toHaveFocus();
 });
