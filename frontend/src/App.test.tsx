@@ -24,6 +24,7 @@ test("muestra el selector con todas las herramientas", () => {
     "Quitar fondo",
     "Unir o dividir PDF",
     "Organizar páginas",
+    "Proteger PDF",
     "Fotos a PDF o Word",
     "Pasar a Markdown",
   ]);

@@ -5,6 +5,7 @@ import OfficeToPdfConverter from "./features/documents/OfficeToPdfConverter";
 import ImageBackgroundRemover from "./features/images/ImageBackgroundRemover";
 import PdfTools from "./features/pdf/PdfTools";
 import PdfOrganizer from "./features/pdf/PdfOrganizer";
+import PdfProtect from "./features/pdf/PdfProtect";
 import ImagesConverter from "./features/images/ImagesConverter";
 import MarkdownConverter from "./features/markdown/MarkdownConverter";
 import { LockIcon, ShieldIcon, TimerIcon, ZapIcon } from "./components/icons";
@@ -53,6 +54,12 @@ const TOOLS: Tool[] = [
     name: "Organizar páginas",
     flow: ["pdf", "→", "pdf"],
     panel: <PdfOrganizer />,
+  },
+  {
+    id: "proteger",
+    name: "Proteger PDF",
+    flow: ["pdf", "→", "pdf"],
+    panel: <PdfProtect />,
   },
   {
     id: "fotos",

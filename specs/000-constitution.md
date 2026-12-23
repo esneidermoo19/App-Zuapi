@@ -13,9 +13,10 @@
 
 ## Alcance (v3)
 - PDF: reordenar, girar y quitar paginas viendo miniaturas (salida PDF).
+- PDF: poner contrasena (AES-256) y quitar la contrasena que el usuario ya conoce.
 
 ## Principios
-1. Privacidad: los archivos se borran automaticamente; no se registran contenidos.
+1. Privacidad: los archivos se borran automaticamente; no se registran contenidos ni contrasenas.
 2. Asincronia: toda conversion es un job (subir, consultar estado, descargar).
 3. Limites explicitos: tamano maximo y formatos permitidos por modulo.
 4. Errores claros: respuestas con codigo y mensaje legibles.
@@ -45,6 +46,7 @@ lectores o para agotar recursos. Por eso:
 ## Fuera de alcance (por ahora)
 - Cuentas de usuario y pagos.
 - OCR de PDFs escaneados (el OCR solo aplica a fotos).
+- Averiguar o saltarse contrasenas de PDF que el usuario no conoce.
 - Reconocer letra manuscrita o conservar el diseno (columnas, tablas) en el OCR.
 - Procesamiento por lotes (varias conversiones independientes en un mismo envio).
 
