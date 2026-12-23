@@ -24,6 +24,8 @@
   --focus: var(--ink);
   /* Lineas finas amarillas: sobre blanco hace falta el tono mas intenso. */
   --marker-line: var(--marker-deep);
+  /* Iconos amarillos sobre --marker-soft: ambar oscuro en claro para que se lean. */
+  --marker-ink: #8a6500;
 
   --success: #1d8a4e;
   --success-soft: #e3f4ea;
@@ -37,12 +39,6 @@
   --download-ink: #ffffff;
   --info: #2f5bd3;
 
-  --ext-pdf: #d93f3f;
-  --ext-word: #2f5bd3;
-  --ext-excel: #1d8a4e;
-  --ext-audio: #7a4fd0;
-  --ext-image: #d0661f;
-  --ext-plain: #4a5060;
 
   /* Etiquetas de formato: un solo tono neutro, el mismo para todos. */
   --tag-ink: #3d4454;
@@ -88,6 +84,7 @@
   --hover-wash: rgba(255, 255, 255, 0.04);
   --focus: var(--marker);
   --marker-line: var(--marker);
+  --marker-ink: var(--marker);
 
   --success: #4fd08a;
   --success-soft: rgba(79, 208, 138, 0.13);
@@ -101,12 +98,6 @@
   --download-edge: #2c9a5d;
   --download-ink: #0d1a12;
 
-  --ext-pdf: #ff7b7b;
-  --ext-word: #8aa6ff;
-  --ext-excel: #55d290;
-  --ext-audio: #b89bff;
-  --ext-image: #ffa463;
-  --ext-plain: #b6bcc9;
 
   --tag-ink: #c9ced8;
   --tag-bg: #252a35;
@@ -403,41 +394,19 @@ button {
 }
 
 .tool-card__icon {
-  --icon: var(--ext-plain);
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   flex: none;
   border-radius: 11px;
-  color: var(--icon);
-  background: color-mix(in srgb, var(--icon) 11%, transparent);
+  color: var(--marker-ink);
+  background: var(--marker-soft);
 }
 
 .tool-card__icon svg {
   width: 22px;
   height: 22px;
-}
-
-.tool-card__icon--audio {
-  --icon: var(--ext-audio);
-}
-
-.tool-card__icon--documents {
-  --icon: var(--ext-word);
-}
-
-.tool-card__icon--images,
-.tool-card__icon--photos {
-  --icon: var(--ext-image);
-}
-
-.tool-card__icon--pdf {
-  --icon: var(--ext-pdf);
-}
-
-.tool-card__icon--markdown {
-  --icon: var(--ext-plain);
 }
 
 .tool-card__titles h2 {
