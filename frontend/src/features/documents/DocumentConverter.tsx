@@ -8,6 +8,7 @@ import {
   DownloadIcon,
   FileTextIcon,
 } from "../../components/icons";
+import { securityFailureMessage } from "../../hooks/securityMessages";
 
 type JobStatus = "queued" | "processing" | "done" | "failed";
 
@@ -38,6 +39,8 @@ function serverMessage(body: unknown): string | undefined {
 }
 
 function jobFailureMessage(code: string | null | undefined): string {
+  const security = securityFailureMessage(code);
+  if (security) return security;
   if (code === "invalid_file") {
     return "El documento no es valido.";
   }
@@ -178,8 +181,8 @@ export default function DocumentConverter({
           <FileTextIcon />
         </div>
         <div className="tool-card__titles">
-          <h2>Documentos</h2>
-          <p>PDF a Word y Word a PDF.</p>
+          <h2>PDF a Word</h2>
+          <p>Convierte tu PDF en un documento que puedes editar.</p>
         </div>
       </div>
 
@@ -188,8 +191,8 @@ export default function DocumentConverter({
           <Dropzone
             id="document-file"
             label="Archivo de documento"
-            hint="PDF o DOCX · hasta 50 MB"
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            hint="PDF · hasta 50 MB"
+            accept=".pdf,application/pdf"
             onFile={handleFileChange}
           />
           {file && (

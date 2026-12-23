@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { securityFailureMessage } from "./securityMessages";
 
 export type JobStatus = "queued" | "processing" | "done" | "failed";
 
@@ -80,7 +81,7 @@ export function useConversionJob({
         return;
       }
       if (job.status === "failed") {
-        setError(failureMessage(job.error));
+        setError(securityFailureMessage(job.error) ?? failureMessage(job.error));
         setBusy(false);
         return;
       }

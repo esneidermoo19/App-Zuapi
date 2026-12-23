@@ -1,6 +1,7 @@
 import shutil
 import subprocess
 import time
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -42,6 +43,15 @@ def libreoffice():
     if path is None:
         pytest.skip("LibreOffice no esta instalado")
     return path
+
+
+@pytest.fixture
+def libreoffice_calc(libreoffice):
+    """Calc es un paquete aparte de Writer: sin el, LibreOffice no abre hojas de calculo."""
+    program = Path(libreoffice).resolve().parent
+    if not any(program.glob("*sclo.*")):
+        pytest.skip("LibreOffice Calc no esta instalado")
+    return libreoffice
 
 
 @pytest.fixture

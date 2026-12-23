@@ -7,7 +7,8 @@ Conversor de archivos con API asincrona y frontend React. Subes un archivo, se p
 | Modulo      | Entrada                    | Salida                    | Herramienta           |
 | ----------- | -------------------------- | ------------------------- | --------------------- |
 | Audio       | mp3, wav, ogg, flac, m4a   | mp3, wav, ogg, flac, m4a  | ffmpeg                |
-| Documentos  | PDF o DOCX                 | DOCX o PDF                | pdf2docx / LibreOffice |
+| PDF a Word  | PDF                        | DOCX                      | pdf2docx              |
+| Word y Excel a PDF | doc, docx, xls, xlsx | PDF                      | LibreOffice           |
 | Imagenes    | jpg, jpeg, png, webp       | PNG con transparencia     | rembg                 |
 | PDF: unir   | pdf, jpg, jpeg, png, webp (2 a 20) | Un solo PDF       | PyMuPDF               |
 | PDF: dividir | pdf (+ rangos opcionales) | ZIP con un PDF por rango o pagina | PyMuPDF    |
@@ -19,7 +20,7 @@ Conversor de archivos con API asincrona y frontend React. Subes un archivo, se p
 
 - **Backend**: Python 3.12, FastAPI, pytest, ruff.
 - **Frontend**: React 18, Vite, TypeScript, Vitest.
-- **Binarios externos**: ffmpeg (audio), LibreOffice headless (Word a PDF), Tesseract OCR (fotos a Word).
+- **Binarios externos**: ffmpeg (audio), LibreOffice headless (Word y Excel a PDF), Tesseract OCR (fotos a Word).
 
 ## Estructura
 
@@ -36,7 +37,7 @@ frontend/src/          Componentes y features (audio, documents, images)
 - Python 3.12
 - Node.js 20
 - ffmpeg (en el `PATH`)
-- LibreOffice (para DOCX a PDF; `soffice` en el `PATH`)
+- LibreOffice con Writer y Calc (para Word y Excel a PDF; `soffice` en el `PATH`)
 - Tesseract OCR con el idioma espanol (para fotos a Word; `tesseract` en el `PATH`). En Debian/Ubuntu: `apt install tesseract-ocr tesseract-ocr-spa`
 
 ## Backend
@@ -67,7 +68,7 @@ El frontend corre en `http://localhost:5173` y hace proxy de `/api` hacia `local
 | ------ | --------------------------------- | --------------------------------------------- |
 | GET    | `/api/v1/health`                  | Estado del servicio                           |
 | POST   | `/api/v1/audio/convert`           | Convierte audio (multipart: `file`, `target_format`) |
-| POST   | `/api/v1/documents/convert`       | PDF a DOCX o DOCX a PDF (multipart: `file`)   |
+| POST   | `/api/v1/documents/convert`       | PDF a DOCX, o DOC/DOCX/XLS/XLSX a PDF (multipart: `file`) |
 | POST   | `/api/v1/images/remove-background`| Quita el fondo de una imagen (multipart: `file`) |
 | POST   | `/api/v1/images/to-pdf`           | Fotos a PDF (multipart: `files` repetido) |
 | POST   | `/api/v1/images/to-docx`          | Texto de fotos a DOCX con OCR (multipart: `files`, `language` opcional: spa, eng, spa+eng) |
@@ -92,6 +93,7 @@ Los errores HTTP usan `detail={"code", "message"}`. Codigos habituales:
 - `unsupported_format` (422): formato de entrada/salida no soportado.
 - `file_too_large` (413): el archivo supera `max_upload_mb`.
 - `invalid_file` (job `failed`): el archivo no es valido o no se pudo procesar.
+- `password_protected` (job `failed`): el Word o Excel pide contrasena para abrirse.
 - `job_not_found` (404), `job_not_ready` (409).
 
 ## Configuracion
@@ -140,6 +142,30 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
   (`frontend/nginx/`). `/docs` del backend no se expone.
 
 El modelo de rembg (u2netp) se descarga al construir la imagen del backend.
+
+## Seguridad
+
+Los archivos subidos nunca se ejecutan, solo se leen. Las medidas (detalle en `specs/000-constitution.md`):
+
+- Firma real del archivo (magic bytes) contra su extension antes de procesar; un `.png` que en realidad
+  es un ejecutable falla con `invalid_file` sin llegar a ningun lector.
+- Limites contra bombas: pixeles de imagen, tamano descomprimido de DOCX/XLSX y paginas de PDF
+  (`file_too_complex`).
+- Tiempo maximo por herramienta externa (`timeout`) y como maximo 2 conversiones a la vez.
+- Contenedor sin root, sin capacidades, con limite de CPU, memoria y procesos; el backend no se expone.
+- nginx con limite de peticiones por IP y de tamano de subida; los archivos se borran a los 30 minutos.
+
+## Despliegue automatico
+
+Coolify despliega la rama `main`. Cada push a `main` (por ejemplo, al fusionar un PR) corre el CI y,
+si pasa, el workflow `Deploy` (`.github/workflows/deploy.yml`) pide a Coolify un nuevo despliegue.
+Si el CI falla, no se despliega. Tambien se puede lanzar a mano desde la pestana Actions.
+
+Configuracion en GitHub, en Settings > Secrets and variables > Actions:
+
+- Variable `COOLIFY_URL`: URL del panel de Coolify.
+- Variable `COOLIFY_APP_UUID`: UUID de la aplicacion `zuapi` en Coolify.
+- Secreto `COOLIFY_TOKEN`: token de API de Coolify (Keys & Tokens > API tokens) con permiso `deploy`.
 
 ## Metodo de trabajo
 
