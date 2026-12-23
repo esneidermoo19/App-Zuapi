@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modo oscuro del sistema: los mismos tonos que el tema oscuro de la web. -->
+<resources>
+    <color name="paper">#12151C</color>
+    <color name="ink">#EEF0F4</color>
+    <color name="muted">#A3AAB8</color>
+</resources>
