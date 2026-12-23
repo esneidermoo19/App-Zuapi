@@ -44,6 +44,6 @@
             android:backgroundTint="@color/marker"
             android:text="@string/retry"
             android:textAllCaps="false"
-            android:textColor="@color/ink" />
+            android:textColor="@color/on_marker" />
     </LinearLayout>
 </FrameLayout>

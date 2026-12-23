@@ -4,4 +4,6 @@
     <color name="ink">#161A23</color>
     <color name="muted">#586072</color>
     <color name="marker">#FFD43B</color>
+    <!-- Tinta sobre amarillo: siempre oscura, tambien en modo oscuro. -->
+    <color name="on_marker">#161A23</color>
 </resources>

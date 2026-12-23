@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import ThemeToggle from "./theme/ThemeToggle";
 import AudioConverter from "./features/audio/AudioConverter";
 import DocumentConverter from "./features/documents/DocumentConverter";
 import OfficeToPdfConverter from "./features/documents/OfficeToPdfConverter";
@@ -99,6 +100,25 @@ export default function App() {
   const [active, setActive] = useState(toolFromHash);
   const [installed] = useState(isInstalledApp);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const pickerRef = useRef<HTMLDivElement | null>(null);
+  const firstRender = useRef(true);
+
+  // En el celular el selector es un carrusel: la herramienta elegida se desliza
+  // hasta quedar de primera. En escritorio (lista vertical) no hace nada.
+  useEffect(() => {
+    const picker = pickerRef.current;
+    const tab = tabRefs.current[active];
+    const instant = firstRender.current;
+    firstRender.current = false;
+    if (!picker || !tab || picker.scrollWidth <= picker.clientWidth) return;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const paddingLeft = parseFloat(getComputedStyle(picker).paddingLeft) || 0;
+    const offset = tab.getBoundingClientRect().left - picker.getBoundingClientRect().left;
+    picker.scrollTo?.({
+      left: picker.scrollLeft + offset - paddingLeft,
+      behavior: instant || reduceMotion ? "auto" : "smooth",
+    });
+  }, [active]);
 
   useEffect(() => {
     // Al abrir un enlace directo, el navegador busca la seccion antes de que React la pinte.
@@ -153,6 +173,7 @@ export default function App() {
                 Descargar la app
               </a>
             )}
+            <ThemeToggle />
           </div>
         </div>
       </header>
@@ -166,6 +187,7 @@ export default function App() {
         </div>
 
         <div
+          ref={pickerRef}
           className="picker"
           role="tablist"
           aria-label="Herramientas"

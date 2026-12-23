@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Tema oscuro cuando el sistema esta en modo oscuro. Ademas de la barra de estado,
+  hace que el WebView informe prefers-color-scheme: dark a la pagina (targetSdk 33+),
+  asi Zuapi abre en tema oscuro si el usuario no ha elegido otro.
+-->
+<resources>
+    <style name="Theme.Zuapi" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/marker</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

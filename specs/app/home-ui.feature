@@ -32,3 +32,15 @@ Feature: Pantalla principal con selector de herramientas
     Given el foco esta en "Convertir audio"
     When pulso la flecha hacia abajo
     Then queda seleccionada "PDF y Word" y recibe el foco
+
+  Scenario: En el celular la herramienta elegida queda de primera
+    Given estoy en un celular y el selector se muestra como carrusel horizontal
+    When toco "Comprimir PDF" en el carrusel
+    Then el carrusel se desliza con una animacion hasta dejar "Comprimir PDF" al inicio
+    And el panel de la herramienta aparece con un desliz corto
+    And si pedi reducir el movimiento, el cambio es inmediato y sin animacion
+
+  Scenario: En escritorio la lista no se mueve
+    Given el selector se muestra como lista vertical
+    When elijo otra herramienta
+    Then la lista no se desplaza

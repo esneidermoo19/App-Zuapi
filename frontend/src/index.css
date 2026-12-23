@@ -16,29 +16,101 @@
   --marker: #ffd43b;
   --marker-deep: #f2bf00;
   --marker-soft: #fff4c2;
+  --marker-hover: #ffcc14;
+  /* Tinta sobre amarillo: siempre oscura, en los dos temas. */
+  --on-marker: #161a23;
+
+  --hover-wash: rgba(255, 255, 255, 0.55);
+  --focus: var(--ink);
+  /* Lineas finas amarillas: sobre blanco hace falta el tono mas intenso. */
+  --marker-line: var(--marker-deep);
+  /* Iconos amarillos sobre --marker-soft: ambar oscuro en claro para que se lean. */
+  --marker-ink: #8a6500;
 
   --success: #1d8a4e;
   --success-soft: #e3f4ea;
   --warning: #a86400;
   --error: #c73434;
   --error-soft: #fcebeb;
+  --error-ink: #8a1f1f;
+  --download-bg: #1b7f48;
+  --download-bg-hover: #176f3f;
+  --download-edge: #146b3b;
+  --download-ink: #ffffff;
   --info: #2f5bd3;
 
-  --ext-pdf: #d93f3f;
-  --ext-word: #2f5bd3;
-  --ext-excel: #1d8a4e;
-  --ext-audio: #7a4fd0;
-  --ext-image: #d0661f;
-  --ext-plain: #4a5060;
+
+  /* Etiquetas de formato: un solo tono neutro, el mismo para todos. */
+  --tag-ink: #3d4454;
+  --tag-bg: #e4e7ed;
+  --tag-edge: #d3d7df;
 
   --radius-lg: 18px;
   --radius-md: 12px;
   --radius-sm: 8px;
 
   --shadow-panel: 0 1px 0 rgba(22, 26, 35, 0.04), 0 18px 40px -28px rgba(22, 26, 35, 0.35);
+  --shadow-tight: 0 2px 6px -3px rgba(22, 26, 35, 0.25);
+  --thumb-shadow: drop-shadow(0 1px 2px rgba(22, 26, 35, 0.25));
+
+  --checker-light: #ffffff;
+  --checker-dark: #e6e8ee;
+
+  color-scheme: light;
 
   --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Bricolage Grotesque", var(--font-body);
+}
+
+/*
+ * Tema oscuro: pizarra azulada, no negro puro. El amarillo marcador es el
+ * mismo que en el tema claro (es la insignia de Zuapi) y siempre lleva
+ * tinta oscura encima.
+ */
+[data-theme="dark"] {
+  --paper: #12151c;
+  --surface: #1a1e27;
+  --surface-sunken: #151821;
+  --ink: #eef0f4;
+  --muted: #a3aab8;
+  --faint: #7a8293;
+  --line: #2b303c;
+  --line-strong: #414857;
+
+  --marker-deep: #d9a900;
+  --marker-soft: rgba(255, 212, 59, 0.13);
+  --marker-hover: #ffdc5c;
+
+  --hover-wash: rgba(255, 255, 255, 0.04);
+  --focus: var(--marker);
+  --marker-line: var(--marker);
+  --marker-ink: var(--marker);
+
+  --success: #4fd08a;
+  --success-soft: rgba(79, 208, 138, 0.13);
+  --warning: #f2b544;
+  --error: #ff7070;
+  --error-soft: rgba(255, 112, 112, 0.12);
+  --error-ink: #ffc4c4;
+  --info: #8aa6ff;
+  --download-bg: #43c47e;
+  --download-bg-hover: #52cf8b;
+  --download-edge: #2c9a5d;
+  --download-ink: #0d1a12;
+
+
+  --tag-ink: #c9ced8;
+  --tag-bg: #252a35;
+  --tag-edge: #323846;
+
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+  --shadow-tight: 0 2px 6px -3px rgba(0, 0, 0, 0.6);
+  --thumb-shadow: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+
+  --checker-light: #2a2f3a;
+  --checker-dark: #22262f;
+
+  color-scheme: dark;
 }
 
 *,
@@ -84,11 +156,11 @@ button {
 
 ::selection {
   background: var(--marker);
-  color: var(--ink);
+  color: var(--on-marker);
 }
 
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -137,7 +209,7 @@ button {
 .brand__mark svg {
   width: 18px;
   height: 18px;
-  color: var(--ink);
+  color: var(--on-marker);
 }
 
 .brand__name {
@@ -242,7 +314,12 @@ button {
 }
 
 .picker__item:hover {
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--hover-wash);
+}
+
+/* Al pasar por encima se insinua la barra amarilla de la herramienta elegida. */
+.picker__item:hover::before {
+  background: color-mix(in srgb, var(--marker) 45%, transparent);
 }
 
 .picker__item::before {
@@ -295,46 +372,20 @@ button {
 /* Etiquetas de formato */
 
 .ext {
-  --ext: var(--ext-plain);
   display: inline-block;
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
   padding: 4px 6px;
   border-radius: 5px;
-  color: var(--ext);
-  background: color-mix(in srgb, var(--ext) 11%, transparent);
+  color: var(--tag-ink);
+  background: var(--tag-bg);
+  box-shadow: inset 0 0 0 1px var(--tag-edge);
 }
 
 .ext::before {
   content: ".";
   opacity: 0.6;
-}
-
-.ext--pdf {
-  --ext: var(--ext-pdf);
-}
-
-.ext--docx {
-  --ext: var(--ext-word);
-}
-
-.ext--xlsx {
-  --ext: var(--ext-excel);
-}
-
-.ext--mp3,
-.ext--wav,
-.ext--ogg,
-.ext--flac,
-.ext--m4a {
-  --ext: var(--ext-audio);
-}
-
-.ext--jpg,
-.ext--png,
-.ext--webp {
-  --ext: var(--ext-image);
 }
 
 /* ===== Panel de la herramienta ===== */
@@ -366,41 +417,19 @@ button {
 }
 
 .tool-card__icon {
-  --icon: var(--ext-plain);
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   flex: none;
   border-radius: 11px;
-  color: var(--icon);
-  background: color-mix(in srgb, var(--icon) 11%, transparent);
+  color: var(--marker-ink);
+  background: var(--marker-soft);
 }
 
 .tool-card__icon svg {
   width: 22px;
   height: 22px;
-}
-
-.tool-card__icon--audio {
-  --icon: var(--ext-audio);
-}
-
-.tool-card__icon--documents {
-  --icon: var(--ext-word);
-}
-
-.tool-card__icon--images,
-.tool-card__icon--photos {
-  --icon: var(--ext-image);
-}
-
-.tool-card__icon--pdf {
-  --icon: var(--ext-pdf);
-}
-
-.tool-card__icon--markdown {
-  --icon: var(--ext-plain);
 }
 
 .tool-card__titles h2 {
@@ -487,6 +516,14 @@ button {
   border-color: var(--ink);
 }
 
+.dropzone:hover .dropzone__icon,
+.dropzone:focus-within .dropzone__icon,
+.dropzone--drag .dropzone__icon {
+  background: var(--marker);
+  border-color: var(--marker-deep);
+  color: var(--on-marker);
+}
+
 .dropzone--drag,
 .dropzone--drag:hover {
   border-color: var(--marker-deep);
@@ -504,6 +541,7 @@ button {
   border: 1px solid var(--line);
   color: var(--ink);
   margin-bottom: 4px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .dropzone__icon svg {
@@ -546,7 +584,7 @@ button {
 
 .select:focus {
   outline: none;
-  border-color: var(--ink);
+  border-color: var(--marker-deep);
   box-shadow: 0 0 0 3px var(--marker-soft);
 }
 
@@ -595,7 +633,7 @@ button {
 .segmented__option--active {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 0 0 1px var(--line), 0 2px 6px -3px rgba(22, 26, 35, 0.25);
+  box-shadow: inset 0 -2px 0 var(--marker-line), 0 0 0 1px var(--line), var(--shadow-tight);
 }
 
 .segmented__option:focus-within {
@@ -787,7 +825,7 @@ button {
   height: 100%;
   min-height: 0;
   object-fit: contain;
-  filter: drop-shadow(0 1px 2px rgba(22, 26, 35, 0.25));
+  filter: var(--thumb-shadow);
   transition: transform 0.2s ease;
 }
 
@@ -834,12 +872,12 @@ button {
   align-self: flex-start;
   min-width: 200px;
   background: var(--marker);
-  color: var(--ink);
+  color: var(--on-marker);
   box-shadow: inset 0 -3px 0 var(--marker-deep);
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: #ffcc14;
+  background: var(--marker-hover);
 }
 
 .btn--primary:disabled {
@@ -852,13 +890,13 @@ button {
 .btn--download {
   align-self: flex-start;
   min-width: 200px;
-  background: var(--success);
-  color: #fff;
-  box-shadow: inset 0 -3px 0 #146b3b;
+  background: var(--download-bg);
+  color: var(--download-ink);
+  box-shadow: inset 0 -3px 0 var(--download-edge);
 }
 
 .btn--download:hover {
-  background: #1a7c46;
+  background: var(--download-bg-hover);
 }
 
 .btn--download svg {
@@ -870,6 +908,8 @@ button {
   width: 16px;
   height: 16px;
   border-width: 2px;
+  border-color: color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
 }
 
 /* ===== Resultado ===== */
@@ -893,6 +933,7 @@ button {
 
 .size-result {
   padding: 12px 14px;
+  border-left: 3px solid var(--marker-line);
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
   font-size: 14px;
@@ -913,12 +954,12 @@ button {
   object-fit: contain;
   border-radius: var(--radius-md);
   border: 1px solid var(--line);
-  background-color: #fff;
+  background-color: var(--checker-light);
   background-image:
-    linear-gradient(45deg, #e6e8ee 25%, transparent 25%),
-    linear-gradient(-45deg, #e6e8ee 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #e6e8ee 75%),
-    linear-gradient(-45deg, transparent 75%, #e6e8ee 75%);
+    linear-gradient(45deg, var(--checker-dark) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--checker-dark) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--checker-dark) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--checker-dark) 75%);
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
@@ -944,8 +985,19 @@ button {
   height: 20px;
   border-radius: 50%;
   border: 2.5px solid var(--line);
-  border-top-color: var(--ink);
+  border-top-color: var(--marker-deep);
   animation: spin 0.7s linear infinite;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes spin {
@@ -998,7 +1050,7 @@ button {
   gap: 10px;
   font-size: 14px;
   font-weight: 500;
-  color: #8a1f1f;
+  color: var(--error-ink);
   padding: 12px 14px;
   border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
@@ -1011,6 +1063,33 @@ button {
   flex: none;
   color: var(--error);
   margin-top: 1px;
+}
+
+/* ===== Selector de tema ===== */
+
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--ink);
+}
+
+.theme-toggle[aria-pressed="true"] {
+  color: var(--marker);
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
 }
 
 /* ===== Descargas ===== */
@@ -1097,6 +1176,7 @@ button {
 
 .download-card__tag {
   position: absolute;
+  color: var(--on-marker);
   top: -12px;
   right: 18px;
   padding: 3px 10px;
@@ -1208,6 +1288,17 @@ button {
     scrollbar-width: none;
   }
 
+  /* Espacio al final para que incluso la ultima herramienta pueda quedar de primera. */
+  .picker::after {
+    content: "";
+    flex: 0 0 calc(100% - 200px);
+  }
+
+  /* El panel entra con un desliz corto al cambiar de herramienta. */
+  .panel:not([hidden]) {
+    animation: panel-in 0.28s ease-out;
+  }
+
   .picker::-webkit-scrollbar {
     display: none;
   }
@@ -1219,7 +1310,7 @@ button {
     scroll-snap-align: start;
     padding: 12px 14px;
     border-color: var(--line);
-    background: rgba(255, 255, 255, 0.5);
+    background: var(--hover-wash);
   }
 
   .picker__item::before {
