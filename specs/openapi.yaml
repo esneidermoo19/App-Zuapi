@@ -62,7 +62,8 @@ paths:
 
   /documents/convert:
     post:
-      summary: Crear un job de conversion de documentos (PDF a DOCX o DOCX a PDF)
+      summary: Crear un job de conversion de documentos (PDF a DOCX, o Word y Excel a PDF)
+      description: "Entradas: pdf (sale DOCX); doc, docx, xls, xlsx (sale PDF). Errores del job: invalid_file, file_too_complex, password_protected, timeout, libreoffice_unavailable."
       operationId: convertDocument
       requestBody:
         required: true
@@ -432,7 +433,7 @@ components:
           enum: [queued, processing, done, failed]
         error:
           type: [string, "null"]
-          description: "Codigo de error si status es failed (invalid_file, file_too_complex, timeout, page_out_of_range, no_text_found, password_protected)"
+          description: "Codigo de error si status es failed (invalid_file, file_too_complex, password_protected, timeout, page_out_of_range, no_text_found)"
         download_url:
           type: [string, "null"]
         result_size:

@@ -1,5 +1,5 @@
-Feature: Pantalla de conversion de documentos
-  Como usuario quiero subir un PDF o un DOCX y descargar el resultado
+Feature: Pantalla de conversion de PDF a Word
+  Como usuario quiero subir un PDF y descargar el Word
   sin salir de la pagina.
 
   Background:

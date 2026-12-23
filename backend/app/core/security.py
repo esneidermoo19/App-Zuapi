@@ -19,8 +19,13 @@ from app.core.config import settings
 INVALID_FILE = "invalid_file"
 FILE_TOO_COMPLEX = "file_too_complex"
 TIMEOUT = "timeout"
+PASSWORD_PROTECTED = "password_protected"
 
 _HEADER_BYTES = 64
+
+# Contenedor OLE: el formato de .doc y .xls, y tambien el de un DOCX o XLSX cifrado.
+_OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+_ENCRYPTED_STREAM = "EncryptedPackage".encode("utf-16-le")
 
 
 class UnsafeFileError(Exception):
@@ -43,6 +48,8 @@ _SIGNATURES = {
     "webp": lambda h: h[:4] == b"RIFF" and h[8:12] == b"WEBP",
     "docx": lambda h: h.startswith(b"PK\x03\x04"),
     "xlsx": lambda h: h.startswith(b"PK\x03\x04"),
+    "doc": lambda h: h.startswith(_OLE_MAGIC),
+    "xls": lambda h: h.startswith(_OLE_MAGIC),
     "mp3": _is_mp3,
     "wav": lambda h: h[:4] == b"RIFF" and h[8:12] == b"WAVE",
     "ogg": lambda h: h.startswith(b"OggS"),
@@ -62,6 +69,11 @@ def matches_extension(path: Path) -> bool:
     with path.open("rb") as handle:
         head = handle.read(_HEADER_BYTES)
     return check(head)
+
+
+def _is_encrypted_ooxml(path: Path) -> bool:
+    content = path.read_bytes()
+    return content.startswith(_OLE_MAGIC) and _ENCRYPTED_STREAM in content
 
 
 def _check_ooxml(path: Path, kind: str) -> None:
@@ -117,9 +129,13 @@ def _check_pdf(path: Path) -> None:
 
 def check_input(path: Path) -> None:
     """Valida un archivo subido. Lanza UnsafeFileError con el codigo de error del job."""
-    if not path.is_file() or not matches_extension(path):
-        raise UnsafeFileError(INVALID_FILE)
     kind = path.suffix.lower().lstrip(".")
+    if not path.is_file():
+        raise UnsafeFileError(INVALID_FILE)
+    if not matches_extension(path):
+        if kind in _OOXML_MAIN_PART and _is_encrypted_ooxml(path):
+            raise UnsafeFileError(PASSWORD_PROTECTED)
+        raise UnsafeFileError(INVALID_FILE)
     if kind in _OOXML_MAIN_PART:
         _check_ooxml(path, kind)
     elif kind in ("png", "jpg", "jpeg", "webp"):

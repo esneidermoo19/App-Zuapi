@@ -10,6 +10,7 @@
 - Imagenes: fotos a PDF (una foto por pagina); fotos a DOCX con el texto editable reconocido por OCR.
 - PDF: comprimir un PDF para que pese menos, sin perder el texto ni los enlaces.
 - Markdown: convertir XLSX, PDF o DOCX a Markdown (.md).
+- Documentos: convertir Word (DOC, DOCX) y Excel (XLS, XLSX) a PDF.
 
 ## Principios
 1. Privacidad: los archivos se borran automaticamente; no se registran contenidos.

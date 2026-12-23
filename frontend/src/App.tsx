@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import AudioConverter from "./features/audio/AudioConverter";
 import DocumentConverter from "./features/documents/DocumentConverter";
+import OfficeToPdfConverter from "./features/documents/OfficeToPdfConverter";
 import ImageBackgroundRemover from "./features/images/ImageBackgroundRemover";
 import PdfTools from "./features/pdf/PdfTools";
 import PdfCompressor from "./features/pdf/PdfCompressor";
@@ -25,9 +26,15 @@ const TOOLS: Tool[] = [
   },
   {
     id: "documentos",
-    name: "PDF y Word",
-    flow: ["pdf", "⇄", "docx"],
+    name: "PDF a Word",
+    flow: ["pdf", "→", "docx"],
     panel: <DocumentConverter />,
+  },
+  {
+    id: "a-pdf",
+    name: "Word y Excel a PDF",
+    flow: ["docx", "xlsx", "→", "pdf"],
+    panel: <OfficeToPdfConverter />,
   },
   {
     id: "fondo",

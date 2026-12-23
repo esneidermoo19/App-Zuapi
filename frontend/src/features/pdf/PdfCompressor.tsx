@@ -39,9 +39,6 @@ interface PdfCompressorProps {
 }
 
 function failureMessage(code: string | null | undefined): string {
-  if (code === "password_protected") {
-    return "Este PDF tiene contraseña. Quítasela y vuelve a intentarlo.";
-  }
   if (code === "invalid_file") {
     return "El archivo no es un PDF válido.";
   }
