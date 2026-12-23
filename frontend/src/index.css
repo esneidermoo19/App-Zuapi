@@ -569,6 +569,84 @@ button {
   outline-offset: 2px;
 }
 
+.segmented--three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* ===== Proteger PDF ===== */
+
+.password-row {
+  display: flex;
+  gap: 8px;
+}
+
+.password-row__toggle {
+  flex: none;
+  min-width: 92px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.password-row__toggle:hover {
+  border-color: var(--ink);
+}
+
+.watermark-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  gap: 28px;
+  align-items: start;
+}
+
+.watermark-options__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+
+.sheet-preview {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: var(--shadow-panel);
+}
+
+.sheet-preview__lines {
+  fill: var(--line);
+}
+
+/* Color de la marca del PDF; algo mas intensa porque la hoja se ve en miniatura. */
+.sheet-preview__mark {
+  fill: #808a9e;
+  opacity: 0.45;
+  font-family: Helvetica, Arial, sans-serif;
+  font-weight: 700;
+}
+
+.sheet-preview__mark--corner {
+  opacity: 0.8;
+}
+
 /* ===== Lista ordenable ===== */
 
 .file-list {
@@ -931,6 +1009,15 @@ button {
 
   .dropzone {
     min-height: 160px;
+  }
+
+  .watermark-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet-preview {
+    max-width: 200px;
+    justify-self: center;
   }
 
   .btn--primary,

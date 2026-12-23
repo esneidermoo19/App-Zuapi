@@ -3,6 +3,7 @@ import AudioConverter from "./features/audio/AudioConverter";
 import DocumentConverter from "./features/documents/DocumentConverter";
 import ImageBackgroundRemover from "./features/images/ImageBackgroundRemover";
 import PdfTools from "./features/pdf/PdfTools";
+import PdfProtect from "./features/pdf/PdfProtect";
 import ImagesConverter from "./features/images/ImagesConverter";
 import MarkdownConverter from "./features/markdown/MarkdownConverter";
 import { LockIcon, ShieldIcon, TimerIcon, ZapIcon } from "./components/icons";
@@ -39,6 +40,12 @@ const TOOLS: Tool[] = [
     name: "Unir o dividir PDF",
     flow: ["pdf", "jpg", "→", "pdf", "zip"],
     panel: <PdfTools />,
+  },
+  {
+    id: "proteger",
+    name: "Proteger PDF",
+    flow: ["pdf", "→", "pdf"],
+    panel: <PdfProtect />,
   },
   {
     id: "fotos",

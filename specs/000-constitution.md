@@ -10,8 +10,12 @@
 - Imagenes: fotos a PDF (una foto por pagina); fotos a DOCX con el texto editable reconocido por OCR.
 - Markdown: convertir XLSX, PDF o DOCX a Markdown (.md).
 
+## Alcance (v3)
+- PDF: poner contrasena (AES-256), quitar la contrasena que el usuario ya conoce y agregar marca de agua
+  (icono de Zuapi, texto o ambos).
+
 ## Principios
-1. Privacidad: los archivos se borran automaticamente; no se registran contenidos.
+1. Privacidad: los archivos se borran automaticamente; no se registran contenidos ni contrasenas.
 2. Asincronia: toda conversion es un job (subir, consultar estado, descargar).
 3. Limites explicitos: tamano maximo y formatos permitidos por modulo.
 4. Errores claros: respuestas con codigo y mensaje legibles.
@@ -25,6 +29,7 @@
 ## Fuera de alcance (por ahora)
 - Cuentas de usuario y pagos.
 - OCR de PDFs escaneados (el OCR solo aplica a fotos).
+- Averiguar o saltarse contrasenas de PDF que el usuario no conoce.
 - Reconocer letra manuscrita o conservar el diseno (columnas, tablas) en el OCR.
 - Procesamiento por lotes (varias conversiones independientes en un mismo envio).
 
