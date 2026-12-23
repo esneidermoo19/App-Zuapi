@@ -14,6 +14,7 @@ Conversor de archivos con API asincrona y frontend React. Subes un archivo, se p
 | PDF: dividir | pdf (+ rangos opcionales) | ZIP con un PDF por rango o pagina | PyMuPDF    |
 | PDF: organizar | pdf            | PDF con las paginas reordenadas, giradas o quitadas | PyMuPDF (miniaturas: pdf.js) |
 | PDF: comprimir | pdf (+ nivel: low, medium, high) | PDF mas liviano | PyMuPDF     |
+| PDF: proteger | pdf + contrasena           | PDF con o sin contrasena (AES-256) | PyMuPDF  |
 | Fotos a PDF | jpg, jpeg, png, webp (1 a 20) | PDF, una foto por pagina | PyMuPDF          |
 | Fotos a Word | jpg, jpeg, png, webp (1 a 20) | DOCX con el texto (OCR) | Tesseract (spa, eng) |
 | Markdown    | xlsx, pdf, docx            | .md (tablas por hoja en Excel) | markitdown       |
@@ -79,6 +80,8 @@ El frontend corre en `http://localhost:5173` y hace proxy de `/api` hacia `local
 | POST   | `/api/v1/pdf/split`               | Divide un PDF (multipart: `file`, `ranges` opcional, ej. `1-3,5`) |
 | POST   | `/api/v1/pdf/organize`            | Reordena, gira y quita paginas (multipart: `file`, `pages`, ej. `3,1:90,2`) |
 | POST   | `/api/v1/pdf/compress`            | Comprime un PDF (multipart: `file`, `level` opcional: low, medium, high) |
+| POST   | `/api/v1/pdf/protect`             | Pone contrasena a un PDF (multipart: `file`, `password`) |
+| POST   | `/api/v1/pdf/unlock`              | Quita la contrasena de un PDF (multipart: `file`, `password` actual) |
 | GET    | `/api/v1/jobs/{job_id}`           | Estado de un job                              |
 | GET    | `/api/v1/jobs/{job_id}/download`  | Descarga el resultado                         |
 

@@ -17,6 +17,8 @@ SPEC_PATHS = [
     "/pdf/split",
     "/pdf/organize",
     "/pdf/compress",
+    "/pdf/protect",
+    "/pdf/unlock",
     "/markdown/convert",
     "/jobs/{job_id}",
     "/jobs/{job_id}/download",

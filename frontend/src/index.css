@@ -574,6 +574,28 @@ button {
   outline-offset: 2px;
 }
 
+/* ===== Proteger PDF ===== */
+
+.password-row {
+  display: flex;
+  gap: 8px;
+}
+
+.password-row__toggle {
+  flex: none;
+  min-width: 92px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.password-row__toggle:hover {
+  border-color: var(--ink);
+}
+
 /* ===== Lista ordenable ===== */
 
 .file-list {

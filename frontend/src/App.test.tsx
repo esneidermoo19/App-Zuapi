@@ -25,6 +25,7 @@ test("muestra el selector con todas las herramientas", () => {
     "Unir o dividir PDF",
     "Organizar páginas",
     "Comprimir PDF",
+    "Proteger PDF",
     "Fotos a PDF o Word",
     "Pasar a Markdown",
   ]);

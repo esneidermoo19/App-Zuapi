@@ -6,6 +6,7 @@ import ImageBackgroundRemover from "./features/images/ImageBackgroundRemover";
 import PdfTools from "./features/pdf/PdfTools";
 import PdfOrganizer from "./features/pdf/PdfOrganizer";
 import PdfCompressor from "./features/pdf/PdfCompressor";
+import PdfProtect from "./features/pdf/PdfProtect";
 import ImagesConverter from "./features/images/ImagesConverter";
 import MarkdownConverter from "./features/markdown/MarkdownConverter";
 import { LockIcon, ShieldIcon, TimerIcon, ZapIcon } from "./components/icons";
@@ -60,6 +61,12 @@ const TOOLS: Tool[] = [
     name: "Comprimir PDF",
     flow: ["pdf", "→", "pdf"],
     panel: <PdfCompressor />,
+  },
+  {
+    id: "proteger",
+    name: "Proteger PDF",
+    flow: ["pdf", "→", "pdf"],
+    panel: <PdfProtect />,
   },
   {
     id: "fotos",
