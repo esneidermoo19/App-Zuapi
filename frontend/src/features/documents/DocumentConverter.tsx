@@ -181,8 +181,8 @@ export default function DocumentConverter({
           <FileTextIcon />
         </div>
         <div className="tool-card__titles">
-          <h2>Documentos</h2>
-          <p>PDF a Word y Word a PDF.</p>
+          <h2>PDF a Word</h2>
+          <p>Convierte tu PDF en un documento que puedes editar.</p>
         </div>
       </div>
 
@@ -191,8 +191,8 @@ export default function DocumentConverter({
           <Dropzone
             id="document-file"
             label="Archivo de documento"
-            hint="PDF o DOCX · hasta 50 MB"
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            hint="PDF · hasta 50 MB"
+            accept=".pdf,application/pdf"
             onFile={handleFileChange}
           />
           {file && (
