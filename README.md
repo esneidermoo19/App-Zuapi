@@ -174,6 +174,20 @@ Configuracion en GitHub, en Settings > Secrets and variables > Actions:
 - Variable `COOLIFY_APP_UUID`: UUID de la aplicacion `zuapi` en Coolify.
 - Secreto `COOLIFY_TOKEN`: token de API de Coolify (Keys & Tokens > API tokens) con permiso `deploy`.
 
+## Aplicaciones instalables
+
+La seccion "Descarga Zuapi" de la web ofrece los archivos de `frontend/public/descargas/`:
+
+- `Zuapi-Setup.exe` (`apps/windows/`): ventana WebView2 escrita en Go con instalador NSIS.
+- `Zuapi.apk` (`apps/android/`): WebView nativo de Android, sin dependencias.
+- iPhone, iPad, Mac y Linux: se instala desde el navegador con `manifest.webmanifest`.
+
+Todas abren `https://zuapi.ttr.lat`, asi que los cambios de la web llegan sin publicar otra version.
+Solo hay que regenerarlas si cambia algo en `apps/`: ejecuta `apps/windows/build.sh` o
+`apps/android/build.sh` y sube el archivo nuevo (en Android, sube tambien `versionCode`).
+El APK se firma siempre con la misma clave, que se guarda fuera del repositorio.
+El workflow `Apps` instala y abre los dos archivos en Windows y en un emulador de Android.
+
 ## Metodo de trabajo
 
 Spec-driven: nada se implementa sin spec previa en `specs/`. El contrato HTTP vive en `specs/openapi.yaml` y cada escenario Gherkin de `specs/<modulo>/*.feature` tiene al menos un test.

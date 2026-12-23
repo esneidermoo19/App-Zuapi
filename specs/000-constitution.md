@@ -16,6 +16,11 @@
 - PDF: reordenar, girar y quitar paginas viendo miniaturas (salida PDF).
 - PDF: poner contrasena (AES-256) y quitar la contrasena que el usuario ya conoce.
 
+## Alcance (v4)
+- Aplicaciones instalables: instalador para Windows, APK para Android y acceso desde la pantalla de
+  inicio en iPhone y iPad. Son ventanas que abren zuapi.ttr.lat; no convierten nada sin internet.
+- La clave que firma el APK nunca se guarda en el repositorio.
+
 ## Principios
 1. Privacidad: los archivos se borran automaticamente; no se registran contenidos ni contrasenas.
 2. Asincronia: toda conversion es un job (subir, consultar estado, descargar).
