@@ -42,4 +42,4 @@ def to_markdown(source: Path, destination: Path) -> Path:
 def start_conversion(job: JobRecord, source: Path, output_name: str) -> None:
     """Lanza la conversion en segundo plano sin bloquear la respuesta HTTP."""
     destination = job_workdir(job.job_id) / "output.md"
-    start_job(job, lambda: to_markdown(source, destination), output_name)
+    start_job(job, lambda: to_markdown(source, destination), output_name, [source])

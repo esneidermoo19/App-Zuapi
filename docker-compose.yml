@@ -34,6 +34,8 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    # Limita los procesos: un archivo que haga lanzar procesos sin control no tumba el host.
+    pids_limit: 256
     # Evita que una conversion pesada (rembg, LibreOffice) tumbe el servidor entero.
     deploy:
       resources:
