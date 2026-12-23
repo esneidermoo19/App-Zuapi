@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from docx import Document
 from docx.oxml.ns import qn
+from docx.shared import Pt
 
 from app.modules.documents.pdf_layout import polish_docx
 from app.modules.documents.service import _convert_pdf_to_docx
@@ -121,3 +122,30 @@ def test_vinetas_legibles(tmp_path, private, visible):
     result = Document(str(path))
     assert result.paragraphs[0].text == f"{visible} Primer punto"
     assert result.paragraphs[0].runs[0].font.name is None
+
+
+def test_imagen_con_texto_al_lado(tmp_path):
+    import pymupdf
+
+    image_path = tmp_path / "foto.png"
+    pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 120, 160), 0)
+    pixmap.set_rect(pixmap.irect, (40, 90, 160))
+    pixmap.save(str(image_path))
+
+    def build(page):
+        page.insert_image(pymupdf.Rect(50, 60, 170, 220), filename=str(image_path))
+        page.insert_textbox(pymupdf.Rect(185, 60, 550, 220), "TEXTO AL LADO. " + LOREM * 2)
+        page.insert_textbox(pymupdf.Rect(50, 240, 550, 400), "TEXTO DEBAJO. " + LOREM * 2)
+
+    document = convert(tmp_path, build)
+    body = document.element.body
+
+    anchors = body.xpath(".//wp:anchor")
+    assert len(anchors) == 1
+    assert anchors[0].get("behindDoc") == "0"
+    assert anchors[0].find(qn("wp:wrapSquare")) is not None
+    assert not body.xpath(".//wp:inline")
+
+    beside = next(p for p in document.paragraphs if p.text.startswith("TEXTO AL LADO"))
+    assert (beside.paragraph_format.left_indent or 0) < Pt(20)
+    assert any(p.text.startswith("TEXTO DEBAJO") for p in document.paragraphs)
