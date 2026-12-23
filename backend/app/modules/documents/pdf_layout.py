@@ -13,7 +13,10 @@ pdf2docx, por defecto, produce documentos que se ven desordenados en Word:
 - Las tablas con bordes guardan anchos de rejilla repartidos a partes iguales,
   y Word estira las columnas.
 
-Este modulo corrige esos cuatro puntos sin cambiar la API de conversion.
+- Una imagen con texto al lado acababa metida dentro de una linea de texto,
+  con el parrafo partido y un hueco enorme.
+
+Este modulo corrige esos puntos sin cambiar la API de conversion.
 """
 
 from __future__ import annotations
@@ -51,7 +54,11 @@ TBLPR_ORDER = [
     "tblDescription",
 ]
 
+# Separacion (pt) entre una imagen con texto al lado y ese texto.
+WRAP_GAP_PT = 6.0
+
 _patched = False
+_original_identify_floating_images = None
 
 
 def _set_borderless_layout(table, widths: list[float]) -> None:
@@ -107,6 +114,9 @@ def _sections_make_docx(self, doc) -> None:
     if not self:
         return
     first_paragraph = len(doc.paragraphs)
+    wrapped = [
+        image for image in self.parent.float_images if getattr(image, "zuapi_wrap_text", False)
+    ]
     for index, section in enumerate(self):
         if index or section.before_space > constants.MINOR_DIST:
             spacer = doc.add_paragraph()
@@ -114,6 +124,7 @@ def _sections_make_docx(self, doc) -> None:
             paragraph_format = reset_paragraph_format(spacer, line_spacing=Pt(height))
             paragraph_format.space_after = Pt(max(section.before_space - height, 0))
         if len(section) == 1:
+            _release_indents_beside_images(section[0].blocks, wrapped)
             section[0].blocks.make_docx(doc)
             continue
         widths = [column.bbox[2] - column.bbox[0] for column in section]
@@ -125,7 +136,89 @@ def _sections_make_docx(self, doc) -> None:
     if len(doc.paragraphs) <= first_paragraph:
         doc.add_paragraph()
     for image in self.parent.float_images:
-        image.make_docx(doc.paragraphs[first_paragraph])
+        anchor_paragraph = doc.paragraphs[first_paragraph]
+        image.make_docx(anchor_paragraph)
+        if getattr(image, "zuapi_wrap_text", False):
+            _wrap_text_around(anchor_paragraph)
+
+
+def _overlap(a0: float, a1: float, b0: float, b1: float) -> float:
+    return max(0.0, min(a1, b1) - max(a0, b0))
+
+
+def _identify_wrapped_images(self, float_image_ignorable_gap: float):
+    """Sustituye a ``Blocks._identify_floating_images``.
+
+    Ademas de las imagenes que se solapan con texto (las del original), saca
+    del flujo las imagenes que tienen texto al lado. Si se quedan en el
+    flujo, pdf2docx las mete dentro de una linea de texto y el parrafo queda
+    partido con un hueco enorme. Fuera del flujo se colocan como imagen
+    flotante con el texto rodeandola.
+    """
+    from pdf2docx.image.ImageBlock import ImageBlock
+
+    _original_identify_floating_images(self, float_image_ignorable_gap)
+
+    lines = list(self._instances)
+    text_lines = [line for line in lines if not line.image_spans and line.bbox.get_area()]
+    for line in lines:
+        if not line.image_spans or len(line.spans) != 1 or not line.bbox.get_area():
+            continue
+        x0, y0, x1, y1 = line.bbox
+        beside = any(
+            _overlap(y0, y1, other.bbox[1], other.bbox[3])
+            > 0.5 * (other.bbox[3] - other.bbox[1])
+            and _overlap(x0, x1, other.bbox[0], other.bbox[2]) == 0
+            for other in text_lines
+        )
+        if not beside:
+            continue
+        image = ImageBlock().from_image(line.spans[0])
+        image.set_float_image_block()
+        image.zuapi_wrap_text = True
+        self._floating_image_blocks.append(image)
+        line.update_bbox((0, 0, 0, 0))
+    return self
+
+
+def _release_indents_beside_images(blocks, images) -> None:
+    """Quita la sangria que pdf2docx pone al texto que esta al lado de una imagen.
+
+    Con la imagen flotante, Word ya aparta el texto; si ademas se deja la
+    sangria, el texto queda corrido el doble y no ocupa el ancho de la pagina
+    cuando termina la imagen.
+    """
+    for block in blocks:
+        if not getattr(block, "is_text_block", False):
+            continue
+        bx0, by0, bx1, by1 = block.bbox
+        for image in images:
+            ix0, iy0, ix1, iy1 = image.bbox
+            if not _overlap(by0, by1, iy0, iy1):
+                continue
+            if bx0 >= ix1 - 1:
+                block.left_space = max(0.0, round(bx0 - ix1 - WRAP_GAP_PT, 1))
+            elif bx1 <= ix0 + 1:
+                block.right_space = max(0.0, round(ix0 - bx1 - WRAP_GAP_PT, 1))
+
+
+def _wrap_text_around(paragraph) -> None:
+    """Convierte la ultima imagen flotante del parrafo en 'cuadrado' con texto alrededor."""
+    anchors = paragraph._p.xpath(".//wp:anchor")
+    if not anchors:
+        return
+    anchor = anchors[-1]
+    anchor.set("behindDoc", "0")
+    gap = str(int(Pt(WRAP_GAP_PT)))
+    anchor.set("distL", gap)
+    anchor.set("distR", gap)
+    anchor.set("distB", gap)
+    wrap_none = anchor.find(qn("wp:wrapNone"))
+    if wrap_none is not None:
+        wrap_square = OxmlElement("wp:wrapSquare")
+        wrap_square.set("wrapText", "bothSides")
+        wrap_none.addprevious(wrap_square)
+        anchor.remove(wrap_none)
 
 
 def apply_patches() -> None:
@@ -133,9 +226,13 @@ def apply_patches() -> None:
     global _patched
     if _patched:
         return
+    global _original_identify_floating_images
+    from pdf2docx.layout.Blocks import Blocks
     from pdf2docx.layout.Sections import Sections
 
     Sections.make_docx = _sections_make_docx
+    _original_identify_floating_images = Blocks._identify_floating_images
+    Blocks._identify_floating_images = _identify_wrapped_images
     _patched = True
 
 

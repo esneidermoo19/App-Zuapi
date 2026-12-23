@@ -58,3 +58,9 @@ Feature: Convertir documentos entre PDF y DOCX
   Scenario: Vinetas legibles
     When el PDF usa vinetas de las fuentes Symbol o Wingdings
     Then el DOCX muestra las vinetas como caracteres normales, por ejemplo "•"
+
+  Scenario: Imagen con texto al lado
+    When subo un PDF con una imagen y texto a su lado
+    Then el DOCX coloca la imagen como imagen flotante en su posicion, con el texto rodeandola
+    And la imagen no queda metida dentro de una linea de texto
+    And el texto al lado de la imagen no lleva una sangria extra del ancho de la imagen
