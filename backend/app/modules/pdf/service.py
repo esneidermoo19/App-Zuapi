@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 import shutil
-import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -12,6 +11,7 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from app.core.jobs import JobRecord
+from app.core.security import run_tool
 from app.core.uploads import JobError, http_error, job_workdir, start_job
 from app.modules.pdf import compressor
 
@@ -20,7 +20,6 @@ IMAGE_FORMATS = ("jpg", "jpeg", "png", "webp")
 MERGE_FORMATS = (PDF_FORMAT, *IMAGE_FORMATS)
 SPLIT_FORMATS = (PDF_FORMAT,)
 COMPRESS_FORMATS = (PDF_FORMAT,)
-COMPRESS_TIMEOUT_SECONDS = 300
 
 _BACKEND_ROOT = Path(__file__).resolve().parents[3]
 
@@ -158,12 +157,7 @@ def compress(source: Path, level: str, destination: Path) -> Path:
         str(destination.resolve()),
         level,
     ]
-    try:
-        result = subprocess.run(
-            command, cwd=_BACKEND_ROOT, capture_output=True, timeout=COMPRESS_TIMEOUT_SECONDS
-        )
-    except subprocess.TimeoutExpired as error:
-        raise JobError("timeout") from error
+    result = run_tool(command, cwd=_BACKEND_ROOT)
     if result.returncode == compressor.EXIT_PASSWORD_PROTECTED:
         raise JobError("password_protected")
     if result.returncode != 0:
@@ -176,7 +170,7 @@ def compress(source: Path, level: str, destination: Path) -> Path:
 def start_merge(job: JobRecord, sources: list[Path], output_name: str) -> None:
     """Lanza la union en segundo plano sin bloquear la respuesta HTTP."""
     destination = job_workdir(job.job_id) / "output.pdf"
-    start_job(job, lambda: merge(sources, destination), output_name)
+    start_job(job, lambda: merge(sources, destination), output_name, sources)
 
 
 def start_split(
@@ -184,10 +178,12 @@ def start_split(
 ) -> None:
     """Lanza la division en segundo plano sin bloquear la respuesta HTTP."""
     destination = job_workdir(job.job_id) / "output.zip"
-    start_job(job, lambda: split(source, ranges, stem, destination), f"{stem}.zip")
+    start_job(job, lambda: split(source, ranges, stem, destination), f"{stem}.zip", [source])
 
 
 def start_compress(job: JobRecord, source: Path, level: str, stem: str) -> None:
     """Lanza la compresion en segundo plano sin bloquear la respuesta HTTP."""
     destination = job_workdir(job.job_id) / "output.pdf"
-    start_job(job, lambda: compress(source, level, destination), f"{stem}_comprimido.pdf")
+    start_job(
+        job, lambda: compress(source, level, destination), f"{stem}_comprimido.pdf", [source]
+    )

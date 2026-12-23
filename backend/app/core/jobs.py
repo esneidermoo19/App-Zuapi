@@ -48,6 +48,29 @@ class JobRecord:
 
 _jobs: dict[str, JobRecord] = {}
 _lock = threading.Lock()
+_slots: threading.BoundedSemaphore | None = None
+_slots_size = 0
+
+
+def _job_slots() -> threading.BoundedSemaphore:
+    """Semaforo global: como maximo settings.max_concurrent_jobs jobs procesando a la vez."""
+    global _slots, _slots_size
+    with _lock:
+        if _slots is None or _slots_size != settings.max_concurrent_jobs:
+            _slots_size = max(1, settings.max_concurrent_jobs)
+            _slots = threading.BoundedSemaphore(_slots_size)
+        return _slots
+
+
+def start_background(target, *args) -> None:
+    """Lanza `target(*args)` en un hilo; espera un hueco libre (el job sigue en queued)."""
+    slots = _job_slots()
+
+    def _run() -> None:
+        with slots:
+            target(*args)
+
+    threading.Thread(target=_run, daemon=True).start()
 
 
 def create_job() -> JobRecord:

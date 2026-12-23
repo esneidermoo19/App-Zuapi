@@ -4,7 +4,6 @@ import pymupdf
 import pytest
 
 from app.core.config import settings
-from app.modules.pdf import service
 
 
 @pytest.fixture(scope="module")
@@ -105,7 +104,7 @@ def test_comprimir_pdf_con_contrasena(client, wait_for_job):
 
 
 def test_comprimir_tarda_demasiado(client, wait_for_job, sample_pdf, monkeypatch):
-    monkeypatch.setattr(service, "COMPRESS_TIMEOUT_SECONDS", 0.001)
+    monkeypatch.setattr(settings, "tool_timeout_seconds", 0.001)
     job = finish(client, post_compress(client, "a.pdf", sample_pdf.read_bytes()), wait_for_job)
     assert (job["status"], job["error"]) == ("failed", "timeout")
 

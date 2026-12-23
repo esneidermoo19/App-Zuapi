@@ -45,9 +45,6 @@ function failureMessage(code: string | null | undefined): string {
   if (code === "invalid_file") {
     return "El archivo no es un PDF válido.";
   }
-  if (code === "timeout") {
-    return "El PDF tardó demasiado en comprimirse. Prueba a dividirlo antes.";
-  }
   return code ? `La compresión falló (${code}).` : "La compresión no se pudo completar.";
 }
 
@@ -67,7 +64,7 @@ function resultMessage(before: number, after: number): string {
 
 export default function PdfCompressor({
   pollIntervalMs,
-  // El servidor corta la compresion a los 300 s.
+  // El servidor corta a los 180 s, y antes el job puede esperar su turno.
   maxPollAttempts = 310,
 }: PdfCompressorProps) {
   const [file, setFile] = useState<File | null>(null);
