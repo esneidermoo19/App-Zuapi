@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import ThemeToggle from "./theme/ThemeToggle";
 import AudioConverter from "./features/audio/AudioConverter";
 import DocumentConverter from "./features/documents/DocumentConverter";
 import OfficeToPdfConverter from "./features/documents/OfficeToPdfConverter";
@@ -134,7 +135,10 @@ export default function App() {
             </span>
             <span className="brand__name">Zuapi</span>
           </a>
-          <span className="topbar__note">Gratis y sin registro</span>
+          <div className="topbar__end">
+            <span className="topbar__note">Gratis y sin registro</span>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
