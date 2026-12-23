@@ -28,13 +28,14 @@ func main() {
 	}
 
 	scale := systemScale()
+	screenWidth, screenHeight := screenSize()
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		DataPath:  filepath.Join(os.Getenv("LOCALAPPDATA"), "Zuapi", "WebView2"),
 		AutoFocus: true,
 		WindowOptions: webview2.WindowOptions{
 			Title:  "Zuapi",
-			Width:  uint(scale(width)),
-			Height: uint(scale(height)),
+			Width:  uint(min(scale(width), screenWidth*9/10)),
+			Height: uint(min(scale(height), screenHeight*17/20)),
 			IconId: 1,
 			Center: true,
 		},
@@ -61,6 +62,15 @@ func systemScale() func(int) int {
 		}
 	}
 	return func(size int) int { return size * int(dpi) / baseDPI }
+}
+
+// screenSize evita que la ventana salga mas grande que la pantalla en portatiles pequenos.
+func screenSize() (int, int) {
+	const smCXScreen, smCYScreen = 0, 1
+	metrics := windows.NewLazySystemDLL("user32.dll").NewProc("GetSystemMetrics")
+	cx, _, _ := metrics.Call(smCXScreen)
+	cy, _, _ := metrics.Call(smCYScreen)
+	return int(cx), int(cy)
 }
 
 func openInBrowser() {
