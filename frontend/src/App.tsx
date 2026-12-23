@@ -5,6 +5,7 @@ import OfficeToPdfConverter from "./features/documents/OfficeToPdfConverter";
 import ImageBackgroundRemover from "./features/images/ImageBackgroundRemover";
 import PdfTools from "./features/pdf/PdfTools";
 import PdfOrganizer from "./features/pdf/PdfOrganizer";
+import PdfCompressor from "./features/pdf/PdfCompressor";
 import PdfProtect from "./features/pdf/PdfProtect";
 import ImagesConverter from "./features/images/ImagesConverter";
 import MarkdownConverter from "./features/markdown/MarkdownConverter";
@@ -54,6 +55,12 @@ const TOOLS: Tool[] = [
     name: "Organizar páginas",
     flow: ["pdf", "→", "pdf"],
     panel: <PdfOrganizer />,
+  },
+  {
+    id: "comprimir",
+    name: "Comprimir PDF",
+    flow: ["pdf", "→", "pdf"],
+    panel: <PdfCompressor />,
   },
   {
     id: "proteger",

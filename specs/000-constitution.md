@@ -8,6 +8,7 @@
 ## Alcance (v2)
 - PDF: unir varios PDF y fotos en un solo PDF; dividir un PDF por paginas o por rangos (salida .zip).
 - Imagenes: fotos a PDF (una foto por pagina); fotos a DOCX con el texto editable reconocido por OCR.
+- PDF: comprimir un PDF para que pese menos, sin perder el texto ni los enlaces.
 - Markdown: convertir XLSX, PDF o DOCX a Markdown (.md).
 - Documentos: convertir Word (DOC, DOCX) y Excel (XLS, XLSX) a PDF.
 

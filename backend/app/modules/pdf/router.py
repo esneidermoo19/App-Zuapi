@@ -73,6 +73,27 @@ def organize_pdf(
     return snapshot
 
 
+@router.post("/compress", status_code=202, response_model=JobResponse)
+def compress_pdf(
+    file: Annotated[UploadFile, File()],
+    level: Annotated[str, Form()] = "medium",
+) -> JobResponse:
+    """Crea un job que reduce el peso de un PDF."""
+    validate_extension(file.filename, service.COMPRESS_FORMATS)
+    service.validate_level(level)
+
+    job = jobs.create_job()
+    try:
+        (source,) = save_uploads([file], job, service.COMPRESS_FORMATS)
+    except Exception:
+        jobs.delete_job(job.job_id)
+        raise
+
+    snapshot = jobs.to_response(job)
+    service.start_compress(job, source, level, safe_stem(file.filename, "documento"))
+    return snapshot
+
+
 @router.post("/protect", status_code=202, response_model=JobResponse)
 def protect_pdf(
     file: Annotated[UploadFile, File()],

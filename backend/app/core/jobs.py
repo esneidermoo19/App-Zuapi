@@ -28,6 +28,7 @@ class JobResponse(BaseModel):
     status: str
     error: str | None = None
     download_url: str | None = None
+    result_size: int | None = None
 
 
 @dataclass
@@ -38,6 +39,7 @@ class JobRecord:
     status: str = QUEUED
     error: str | None = None
     result_path: Path | None = None
+    result_size: int | None = None
     filename: str | None = None
     workdir: Path | None = None
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
@@ -107,7 +109,14 @@ def mark_processing(job_id: str) -> None:
 
 
 def mark_done(job_id: str, result_path: Path, filename: str) -> None:
-    _update(job_id, status=DONE, result_path=result_path, filename=filename, error=None)
+    _update(
+        job_id,
+        status=DONE,
+        result_path=result_path,
+        result_size=result_path.stat().st_size,
+        filename=filename,
+        error=None,
+    )
 
 
 def mark_failed(job_id: str, error: str) -> None:
@@ -123,6 +132,7 @@ def to_response(record: JobRecord) -> JobResponse:
         status=record.status,
         error=record.error,
         download_url=download_url,
+        result_size=record.result_size,
     )
 
 

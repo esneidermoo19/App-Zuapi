@@ -1,21 +1,28 @@
-"""Logica de PDF: unir PDF y fotos, dividir por paginas o rangos, y organizar paginas."""
+"""Logica de PDF: unir PDF y fotos, dividir por paginas o rangos, organizar paginas y comprimir."""
 
 from __future__ import annotations
 
 import re
+import shutil
+import sys
 import zipfile
 from pathlib import Path
 
 from fastapi import HTTPException
 
 from app.core.jobs import JobRecord
+from app.core.security import run_tool
 from app.core.uploads import JobError, http_error, job_workdir, start_job
+from app.modules.pdf import compressor
 
 PDF_FORMAT = "pdf"
 IMAGE_FORMATS = ("jpg", "jpeg", "png", "webp")
 MERGE_FORMATS = (PDF_FORMAT, *IMAGE_FORMATS)
 SPLIT_FORMATS = (PDF_FORMAT,)
 ORGANIZE_FORMATS = (PDF_FORMAT,)
+COMPRESS_FORMATS = (PDF_FORMAT,)
+
+_BACKEND_ROOT = Path(__file__).resolve().parents[3]
 
 _RANGE_PART = re.compile(r"^(\d+)(?:-(\d+))?$")
 _PAGE_PART = re.compile(r"^([0-9]{1,9})(?::(90|180|270))?$")
@@ -169,6 +176,41 @@ def organize(source: Path, pages: list[tuple[int, int]], destination: Path) -> P
     return destination
 
 
+def validate_level(level: str) -> str:
+    """Valida el nivel de compresion pedido."""
+    if level not in compressor.LEVELS:
+        raise http_error(
+            422,
+            "unsupported_level",
+            f"Nivel no soportado: '{level}'. Permitidos: {', '.join(compressor.LEVELS)}.",
+        )
+    return level
+
+
+def compress(source: Path, level: str, destination: Path) -> Path:
+    """Comprime el PDF; si no se puede reducir, entrega una copia del original.
+
+    Se ejecuta en otro proceso porque PyMuPDF no libera el GIL al recomprimir imagenes:
+    dentro del servidor, un PDF pesado dejaria sin respuesta a los demas usuarios.
+    """
+    command = [
+        sys.executable,
+        "-m",
+        "app.modules.pdf.compressor",
+        str(source.resolve()),
+        str(destination.resolve()),
+        level,
+    ]
+    result = run_tool(command, cwd=_BACKEND_ROOT)
+    if result.returncode == compressor.EXIT_PASSWORD_PROTECTED:
+        raise JobError("password_protected")
+    if result.returncode != 0:
+        raise JobError("invalid_file")
+    if destination.stat().st_size >= source.stat().st_size:
+        shutil.copyfile(source, destination)
+    return destination
+
+
 def start_merge(job: JobRecord, sources: list[Path], output_name: str) -> None:
     """Lanza la union en segundo plano sin bloquear la respuesta HTTP."""
     destination = job_workdir(job.job_id) / "output.pdf"
@@ -188,3 +230,11 @@ def start_organize(job: JobRecord, source: Path, pages: list[tuple[int, int]], s
     destination = job_workdir(job.job_id) / "output.pdf"
     output_name = f"{stem}_organizado.pdf"
     start_job(job, lambda: organize(source, pages, destination), output_name, [source])
+
+
+def start_compress(job: JobRecord, source: Path, level: str, stem: str) -> None:
+    """Lanza la compresion en segundo plano sin bloquear la respuesta HTTP."""
+    destination = job_workdir(job.job_id) / "output.pdf"
+    start_job(
+        job, lambda: compress(source, level, destination), f"{stem}_comprimido.pdf", [source]
+    )

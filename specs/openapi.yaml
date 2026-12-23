@@ -213,6 +213,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /pdf/compress:
+    post:
+      summary: Crear un job que comprime un PDF (salida .pdf)
+      description: "Reduce la resolucion y calidad de las imagenes; el texto no cambia. El resultado nunca pesa mas que el original. Errores del job: invalid_file, file_too_complex, password_protected, timeout."
+      operationId: compressPdf
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                level:
+                  type: string
+                  description: "Opcional. Nivel de compresion. Permitidos: low, medium (por defecto), high."
+      responses:
+        "202":
+          description: Job creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "413":
+          description: "Archivo demasiado grande (code: file_too_large)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: "Formato no soportado o nivel no soportado (code: unsupported_format, unsupported_level)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /pdf/protect:
     post:
       summary: Crear un job que pone contrasena a un PDF (AES-256)
@@ -518,6 +557,9 @@ components:
           description: "Codigo de error si status es failed (invalid_file, file_too_complex, password_protected, timeout, page_out_of_range, no_text_found, pdf_protected, not_protected, wrong_password)"
         download_url:
           type: [string, "null"]
+        result_size:
+          type: [integer, "null"]
+          description: "Tamano en bytes del resultado si status es done"
     ErrorResponse:
       type: object
       required: [detail]
