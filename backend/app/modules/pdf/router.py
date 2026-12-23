@@ -52,6 +52,27 @@ def split_pdf(
     return snapshot
 
 
+@router.post("/organize", status_code=202, response_model=JobResponse)
+def organize_pdf(
+    file: Annotated[UploadFile, File()],
+    pages: Annotated[str, Form()] = "",
+) -> JobResponse:
+    """Crea un job que reordena, gira y quita paginas de un PDF."""
+    validate_extension(file.filename, service.ORGANIZE_FORMATS)
+    parsed = service.parse_pages(pages)
+
+    job = jobs.create_job()
+    try:
+        (source,) = save_uploads([file], job, service.ORGANIZE_FORMATS)
+    except Exception:
+        jobs.delete_job(job.job_id)
+        raise
+
+    snapshot = jobs.to_response(job)
+    service.start_organize(job, source, parsed, safe_stem(file.filename, "documento"))
+    return snapshot
+
+
 @router.post("/compress", status_code=202, response_model=JobResponse)
 def compress_pdf(
     file: Annotated[UploadFile, File()],

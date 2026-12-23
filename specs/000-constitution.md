@@ -12,6 +12,9 @@
 - Markdown: convertir XLSX, PDF o DOCX a Markdown (.md).
 - Documentos: convertir Word (DOC, DOCX) y Excel (XLS, XLSX) a PDF.
 
+## Alcance (v3)
+- PDF: reordenar, girar y quitar paginas viendo miniaturas (salida PDF).
+
 ## Principios
 1. Privacidad: los archivos se borran automaticamente; no se registran contenidos.
 2. Asincronia: toda conversion es un job (subir, consultar estado, descargar).

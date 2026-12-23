@@ -1,4 +1,4 @@
-"""Logica de PDF: unir PDF y fotos, dividir un PDF por paginas o rangos, y comprimir un PDF."""
+"""Logica de PDF: unir PDF y fotos, dividir por paginas o rangos, organizar paginas y comprimir."""
 
 from __future__ import annotations
 
@@ -19,11 +19,13 @@ PDF_FORMAT = "pdf"
 IMAGE_FORMATS = ("jpg", "jpeg", "png", "webp")
 MERGE_FORMATS = (PDF_FORMAT, *IMAGE_FORMATS)
 SPLIT_FORMATS = (PDF_FORMAT,)
+ORGANIZE_FORMATS = (PDF_FORMAT,)
 COMPRESS_FORMATS = (PDF_FORMAT,)
 
 _BACKEND_ROOT = Path(__file__).resolve().parents[3]
 
 _RANGE_PART = re.compile(r"^(\d+)(?:-(\d+))?$")
+_PAGE_PART = re.compile(r"^([0-9]{1,9})(?::(90|180|270))?$")
 
 
 def parse_ranges(ranges: str | None) -> list[tuple[int, int]] | None:
@@ -49,6 +51,25 @@ def _invalid_ranges(ranges: str) -> HTTPException:
         "invalid_ranges",
         f"Rangos no validos: '{ranges}'. Usa paginas o rangos separados por coma, ej. 1-3,5.",
     )
+
+
+def parse_pages(pages: str) -> list[tuple[int, int]]:
+    """Convierte '3,1:90' en [(3, 0), (1, 90)]: pagina (base 1) y giro a la derecha en grados."""
+    parsed: list[tuple[int, int]] = []
+    seen: set[int] = set()
+    for part in pages.split(","):
+        match = _PAGE_PART.match(part.strip())
+        number = int(match.group(1)) if match else 0
+        if number < 1 or number in seen:
+            raise http_error(
+                422,
+                "invalid_pages",
+                "Lista de paginas no valida. Usa paginas sin repetir separadas por coma, "
+                "con giro opcional de 90, 180 o 270 grados, ej. 3,1:90,2.",
+            )
+        seen.add(number)
+        parsed.append((number, int(match.group(2) or 0)))
+    return parsed
 
 
 def _open_as_pdf(source: Path):
@@ -132,6 +153,29 @@ def split(source: Path, ranges: list[tuple[int, int]] | None, stem: str, destina
     return destination
 
 
+def organize(source: Path, pages: list[tuple[int, int]], destination: Path) -> Path:
+    """Deja solo las paginas indicadas, en ese orden, y suma el giro pedido al que ya tenian."""
+    import pymupdf
+
+    document = pymupdf.open(str(source), filetype="pdf")
+    try:
+        total = document.page_count
+        if total == 0:
+            raise JobError("invalid_file")
+        if any(number > total for number, _ in pages):
+            raise JobError("page_out_of_range")
+        for number, rotation in pages:
+            if rotation:
+                page = document[number - 1]
+                page.set_rotation((page.rotation + rotation) % 360)
+        document.select([number - 1 for number, _ in pages])
+        # garbage elimina del archivo el contenido de las paginas quitadas.
+        document.save(str(destination), garbage=3, deflate=True)
+    finally:
+        document.close()
+    return destination
+
+
 def validate_level(level: str) -> str:
     """Valida el nivel de compresion pedido."""
     if level not in compressor.LEVELS:
@@ -179,6 +223,13 @@ def start_split(
     """Lanza la division en segundo plano sin bloquear la respuesta HTTP."""
     destination = job_workdir(job.job_id) / "output.zip"
     start_job(job, lambda: split(source, ranges, stem, destination), f"{stem}.zip", [source])
+
+
+def start_organize(job: JobRecord, source: Path, pages: list[tuple[int, int]], stem: str) -> None:
+    """Lanza la reorganizacion en segundo plano sin bloquear la respuesta HTTP."""
+    destination = job_workdir(job.job_id) / "output.pdf"
+    output_name = f"{stem}_organizado.pdf"
+    start_job(job, lambda: organize(source, pages, destination), output_name, [source])
 
 
 def start_compress(job: JobRecord, source: Path, level: str, stem: str) -> None:
