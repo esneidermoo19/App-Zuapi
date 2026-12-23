@@ -1,0 +1,55 @@
+name: Deploy
+
+# Despliega en Coolify (zuapi.ttr.lat) cada vez que el CI pasa en main.
+# Requiere en GitHub (Settings > Secrets and variables > Actions):
+#   - Variable COOLIFY_URL: URL del panel de Coolify (ej. https://coolifypanel.ttr.lat)
+#   - Variable COOLIFY_APP_UUID: UUID de la aplicacion zuapi en Coolify
+#   - Secreto COOLIFY_TOKEN: token de API de Coolify con permiso de deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Desplegar en Coolify
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar configuracion
+        env:
+          COOLIFY_URL: ${{ vars.COOLIFY_URL }}
+          COOLIFY_APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          missing=0
+          for name in COOLIFY_URL COOLIFY_APP_UUID COOLIFY_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Falta $name en la configuracion del repositorio."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Lanzar despliegue
+        env:
+          COOLIFY_URL: ${{ vars.COOLIFY_URL }}
+          COOLIFY_APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --header "Authorization: Bearer ${COOLIFY_TOKEN}" \
+            "${COOLIFY_URL%/}/api/v1/deploy?uuid=${COOLIFY_APP_UUID}&force=false"
