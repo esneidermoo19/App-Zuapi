@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import shutil
-import threading
 from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
 
 from app.core.config import settings
-from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing
+from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing, start_background
+from app.core.security import UnsafeFileError, check_input
 
 CHUNK_SIZE = 1024 * 1024
 
@@ -93,12 +93,16 @@ def save_uploads(files: list[UploadFile], job: JobRecord, allowed: tuple[str, ..
     return saved
 
 
-def run_job(job: JobRecord, work: Callable[[], Path], output_name: str) -> None:
-    """Ejecuta el trabajo y actualiza el job. Un JobError conserva su codigo."""
+def run_job(
+    job: JobRecord, work: Callable[[], Path], output_name: str, inputs: list[Path]
+) -> None:
+    """Valida las entradas, ejecuta el trabajo y actualiza el job."""
     mark_processing(job.job_id)
     try:
+        for source in inputs:
+            check_input(source)
         result = work()
-    except JobError as error:
+    except (JobError, UnsafeFileError) as error:
         mark_failed(job.job_id, error.code)
         return
     except Exception:
@@ -107,6 +111,8 @@ def run_job(job: JobRecord, work: Callable[[], Path], output_name: str) -> None:
     mark_done(job.job_id, result, output_name)
 
 
-def start_job(job: JobRecord, work: Callable[[], Path], output_name: str) -> None:
-    """Lanza el trabajo en segundo plano sin bloquear la respuesta HTTP."""
-    threading.Thread(target=run_job, args=(job, work, output_name), daemon=True).start()
+def start_job(
+    job: JobRecord, work: Callable[[], Path], output_name: str, inputs: list[Path]
+) -> None:
+    """Lanza el trabajo en segundo plano; `inputs` se validan antes de procesarlos."""
+    start_background(run_job, job, work, output_name, inputs)

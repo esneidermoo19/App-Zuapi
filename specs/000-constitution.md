@@ -23,6 +23,22 @@
 - Maximo de archivos por job: `settings.max_files_per_job` (20 por defecto).
 - La suma de los tamanos no supera `settings.max_upload_mb`.
 
+## Seguridad de archivos subidos
+Los archivos subidos nunca se ejecutan: solo los leen ffmpeg, LibreOffice, PyMuPDF, Pillow,
+Tesseract y markitdown. El riesgo real es un archivo preparado para explotar un fallo de esos
+lectores o para agotar recursos. Por eso:
+1. Contenido real: antes de procesar, se comprueba la firma del archivo (magic bytes) contra su
+   extension. Si no coincide, el job falla con `invalid_file` y el archivo no llega al lector.
+2. Bombas: se rechazan con `file_too_complex` las imagenes de mas de `settings.max_image_pixels`
+   pixeles, los DOCX/XLSX cuyo contenido descomprimido supere `settings.max_unpacked_mb` o una
+   relacion de compresion sospechosa, y los PDF de mas de `settings.max_pdf_pages` paginas.
+3. Tiempo maximo: cada herramienta externa tiene `settings.tool_timeout_seconds`; si lo supera
+   se detiene y el job falla con `timeout`.
+4. Concurrencia: como maximo `settings.max_concurrent_jobs` jobs se procesan a la vez; el resto
+   espera en estado `queued`.
+5. Aislamiento: el backend corre sin root, sin capacidades de Linux, con limite de CPU, memoria y
+   procesos, y no se expone a internet (solo nginx, con limite de peticiones y de tamano).
+
 ## Fuera de alcance (por ahora)
 - Cuentas de usuario y pagos.
 - OCR de PDFs escaneados (el OCR solo aplica a fotos).

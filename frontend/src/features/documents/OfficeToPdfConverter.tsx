@@ -16,12 +16,6 @@ interface OfficeToPdfConverterProps {
 }
 
 function failureMessage(code: string | null | undefined): string {
-  if (code === "password_protected") {
-    return "El archivo tiene contraseña. Quítasela y vuelve a subirlo.";
-  }
-  if (code === "conversion_timeout") {
-    return "El archivo es demasiado grande para convertirlo a PDF.";
-  }
   if (code === "invalid_file") {
     return "El archivo no es un Word o Excel válido.";
   }

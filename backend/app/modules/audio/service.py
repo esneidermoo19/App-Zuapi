@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import shutil
-import subprocess
-import threading
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
 
 from app.core.config import settings
-from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing
+from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing, start_background
+from app.core.security import UnsafeFileError, check_input, run_tool
 
 ALLOWED_FORMATS = ("mp3", "wav", "ogg", "flac", "m4a")
 
@@ -123,11 +122,7 @@ def build_command(ffmpeg: str, source: Path, destination: Path, target_format: s
 
 def start_conversion(job: JobRecord, source: Path, target_format: str, output_name: str) -> None:
     """Lanza la conversion en segundo plano sin bloquear la respuesta HTTP."""
-    threading.Thread(
-        target=run_conversion,
-        args=(job, source, target_format, output_name),
-        daemon=True,
-    ).start()
+    start_background(run_conversion, job, source, target_format, output_name)
 
 
 def run_conversion(job: JobRecord, source: Path, target_format: str, output_name: str) -> None:
@@ -139,11 +134,11 @@ def run_conversion(job: JobRecord, source: Path, target_format: str, output_name
         mark_failed(job.job_id, "ffmpeg_unavailable")
         return
     try:
-        completed = subprocess.run(
-            build_command(ffmpeg, source, destination, target_format),
-            capture_output=True,
-            check=False,
-        )
+        check_input(source)
+        completed = run_tool(build_command(ffmpeg, source, destination, target_format))
+    except UnsafeFileError as error:
+        mark_failed(job.job_id, error.code)
+        return
     except OSError:
         mark_failed(job.job_id, "conversion_error")
         return

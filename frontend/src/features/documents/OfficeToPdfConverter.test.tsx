@@ -54,7 +54,8 @@ test("conversion exitosa: envia el archivo y muestra Descargar", async () => {
 test.each([
   ["invalid_file", /no es un Word o Excel válido/],
   ["password_protected", /tiene contraseña/],
-  ["conversion_timeout", /demasiado grande/],
+  ["file_too_complex", /demasiado grande/],
+  ["timeout", /tardo demasiado/],
 ])("explica el fallo %s", async (error, message) => {
   mockJob({ status: "failed", error });
   chooseAndConvert("ventas.xlsx");

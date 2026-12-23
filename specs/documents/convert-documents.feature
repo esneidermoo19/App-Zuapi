@@ -58,10 +58,15 @@ Feature: Convertir documentos entre PDF, Word y Excel
     Then el job termina en estado "failed"
     And el error indica "password_protected"
 
+  Scenario: Bomba de descompresion en un Excel
+    When subo un XLSX que se descomprime de forma desmesurada
+    Then el job termina en estado "failed"
+    And el error indica "file_too_complex"
+
   Scenario: La conversion a PDF tarda demasiado
     When LibreOffice supera el tiempo maximo de conversion
     Then el job termina en estado "failed"
-    And el error indica "conversion_timeout"
+    And el error indica "timeout"
 
   Scenario: Almacenamiento temporal con ruta relativa
     Given el almacenamiento temporal se configura con una ruta relativa

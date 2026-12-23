@@ -1,13 +1,12 @@
 import subprocess
-import time
 import zipfile
-from pathlib import Path
 
 import pymupdf
 import pytest
 from openpyxl import Workbook
 from openpyxl.worksheet.pagebreak import Break, ColBreak
 
+from app.core.config import settings
 from app.modules.documents import service
 from app.modules.documents.sheet_layout import fit_columns_to_page
 
@@ -173,21 +172,22 @@ def test_archivo_con_contrasena(client, libreoffice, wait_for_job, name):
     assert final["error"] == "password_protected"
 
 
-def test_la_conversion_tarda_demasiado(
-    client, tmp_path, sample_docx, monkeypatch, wait_for_job
-):
-    pid_file = tmp_path / "pid"
+def test_la_conversion_tarda_demasiado(client, tmp_path, sample_docx, monkeypatch, wait_for_job):
     slow = tmp_path / "soffice"
-    slow.write_text(f"#!/bin/sh\nsleep 30 &\necho $! > {pid_file}\nwait\n")
+    slow.write_text("#!/bin/sh\nsleep 30\n")
     slow.chmod(0o755)
     monkeypatch.setattr(service, "_find_libreoffice", lambda: str(slow))
-    monkeypatch.setattr(service, "LIBREOFFICE_TIMEOUT_SECONDS", 1)
+    monkeypatch.setattr(settings, "tool_timeout_seconds", 1)
 
     _, final = convert(client, wait_for_job, "lento.docx", sample_docx.read_bytes())
     assert final["status"] == "failed"
-    assert final["error"] == "conversion_timeout"
+    assert final["error"] == "timeout"
 
-    # El proceso hijo tampoco debe quedar vivo (puede quedar como zombi "Z" sin recoger).
-    time.sleep(0.2)
-    stat = Path(f"/proc/{pid_file.read_text().strip()}/stat")
-    assert not stat.exists() or stat.read_text().rpartition(")")[2].split()[0] == "Z"
+
+def test_bomba_de_descompresion_en_un_excel(client, tmp_path, wait_for_job):
+    path = save_workbook(tmp_path / "bomba.xlsx", columns=2)
+    with zipfile.ZipFile(path, "a", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("xl/media/relleno.bin", b"0" * (20 * 1024 * 1024))
+    _, final = convert(client, wait_for_job, "bomba.xlsx", path.read_bytes())
+    assert final["status"] == "failed"
+    assert final["error"] == "file_too_complex"

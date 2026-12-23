@@ -2,27 +2,19 @@
 
 from __future__ import annotations
 
-import os
 import shutil
-import signal
-import subprocess
-import threading
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
 
 from app.core.config import settings
-from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing
-from app.core.uploads import JobError
-from app.modules.documents.office import ensure_valid_office_file
+from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing, start_background
+from app.core.security import UnsafeFileError, check_input, run_tool
 from app.modules.documents.sheet_layout import fit_columns_to_page
 
 TARGET_BY_SOURCE = {"pdf": "docx", "docx": "pdf", "doc": "pdf", "xlsx": "pdf", "xls": "pdf"}
 
 ALLOWED_FORMATS = tuple(TARGET_BY_SOURCE)
-
-# Un Excel con cientos de miles de filas puede tardar muchisimo en paginarse.
-LIBREOFFICE_TIMEOUT_SECONDS = 110
 
 CHUNK_SIZE = 1024 * 1024
 
@@ -128,17 +120,6 @@ def _find_libreoffice() -> str | None:
     return None
 
 
-def _kill_process_group(process: subprocess.Popen) -> None:
-    if hasattr(os, "killpg"):
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-    else:
-        process.kill()
-    process.wait()
-
-
 def _run_libreoffice(soffice: str, source: Path, target_format: str, profile: Path) -> Path | None:
     """Convierte un archivo con LibreOffice headless usando un perfil propio.
 
@@ -146,41 +127,29 @@ def _run_libreoffice(soffice: str, source: Path, target_format: str, profile: Pa
     conversiones corren al mismo tiempo. Devuelve None si no se genero el resultado.
     """
     outdir = source.parent / "converted"
-    command = [
-        soffice,
-        "--headless",
-        f"-env:UserInstallation={profile.as_uri()}",
-        "--convert-to",
-        target_format,
-        "--outdir",
-        str(outdir),
-        str(source),
-    ]
     try:
-        # `soffice` es un script que lanza otro proceso: con sesion propia se pueden
-        # terminar los dos si se agota el tiempo.
-        process = subprocess.Popen(
-            command,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
+        completed = run_tool(
+            [
+                soffice,
+                "--headless",
+                f"-env:UserInstallation={profile.as_uri()}",
+                "--convert-to",
+                target_format,
+                "--outdir",
+                str(outdir),
+                str(source),
+            ]
         )
     except OSError:
         return None
-    try:
-        returncode = process.wait(timeout=LIBREOFFICE_TIMEOUT_SECONDS)
-    except subprocess.TimeoutExpired as error:
-        _kill_process_group(process)
-        raise JobError("conversion_timeout") from error
     produced = outdir / f"{source.stem}.{target_format}"
-    if returncode != 0 or not produced.is_file() or produced.stat().st_size == 0:
+    if completed.returncode != 0 or not produced.is_file() or produced.stat().st_size == 0:
         return None
     return produced
 
 
 def _convert_office_to_pdf(soffice: str, source: Path, destination: Path, profile: Path) -> bool:
     """Convierte un Word o Excel a PDF. Devuelve True si el resultado es valido."""
-    ensure_valid_office_file(source)
     printable: Path | None = source
     if source.suffix == ".xls":
         # El ajuste de columnas se hace sobre XLSX, asi que el formato antiguo pasa antes por el.
@@ -198,11 +167,7 @@ def _convert_office_to_pdf(soffice: str, source: Path, destination: Path, profil
 
 def start_conversion(job: JobRecord, source: Path, target_format: str, output_name: str) -> None:
     """Lanza la conversion en segundo plano sin bloquear la respuesta HTTP."""
-    threading.Thread(
-        target=run_conversion,
-        args=(job, source, target_format, output_name),
-        daemon=True,
-    ).start()
+    start_background(run_conversion, job, source, target_format, output_name)
 
 
 def run_conversion(job: JobRecord, source: Path, target_format: str, output_name: str) -> None:
@@ -210,6 +175,7 @@ def run_conversion(job: JobRecord, source: Path, target_format: str, output_name
     mark_processing(job.job_id)
     destination = job_workdir(job.job_id) / f"output.{target_format}"
     try:
+        check_input(source)
         if target_format == "docx":
             ok = _convert_pdf_to_docx(source, destination)
         else:
@@ -219,7 +185,7 @@ def run_conversion(job: JobRecord, source: Path, target_format: str, output_name
                 return
             profile = job_workdir(job.job_id) / "lo_profile"
             ok = _convert_office_to_pdf(soffice, source, destination, profile)
-    except JobError as error:
+    except UnsafeFileError as error:
         mark_failed(job.job_id, error.code)
         return
     except Exception:
