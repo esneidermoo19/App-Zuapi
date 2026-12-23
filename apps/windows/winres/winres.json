@@ -1,0 +1,34 @@
+{
+  "RT_GROUP_ICON": {
+    "#1": { "0000": "icon.png" }
+  },
+  "RT_MANIFEST": {
+    "#1": {
+      "0409": {
+        "identity": { "name": "Zuapi", "version": "1.0.0.0" },
+        "description": "Zuapi",
+        "minimum-os": "win10",
+        "execution-level": "as invoker",
+        "dpi-awareness": "system",
+        "use-common-controls-v6": true
+      }
+    }
+  },
+  "RT_VERSION": {
+    "#1": {
+      "0000": {
+        "fixed": { "file_version": "1.0.0.0", "product_version": "1.0.0.0" },
+        "info": {
+          "0C0A": {
+            "FileDescription": "Zuapi",
+            "FileVersion": "1.0.0",
+            "InternalName": "Zuapi",
+            "OriginalFilename": "Zuapi.exe",
+            "ProductName": "Zuapi",
+            "ProductVersion": "1.0.0"
+          }
+        }
+      }
+    }
+  }
+}

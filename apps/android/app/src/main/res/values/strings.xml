@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zuapi</string>
+    <string name="offline_title">No se pudo abrir Zuapi</string>
+    <string name="offline_message">Revisa tu conexión a internet e inténtalo de nuevo.</string>
+    <string name="retry">Reintentar</string>
+    <string name="download_started">Descargando %1$s</string>
+    <string name="download_failed">No se pudo descargar el archivo</string>
+    <string name="no_file_picker">No hay ninguna app para elegir archivos</string>
+</resources>

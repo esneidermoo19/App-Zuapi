@@ -152,6 +152,35 @@ button {
   color: var(--muted);
 }
 
+.topbar__end {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.topbar__download {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.topbar__download:hover {
+  border-color: var(--ink);
+}
+
+.topbar__download svg {
+  width: 16px;
+  height: 16px;
+}
+
 /* ===== Workspace: intro, selector y panel ===== */
 
 .workspace {
@@ -984,6 +1013,115 @@ button {
   margin-top: 1px;
 }
 
+/* ===== Descargas ===== */
+
+.downloads {
+  border-top: 1px solid var(--line);
+  padding-block: 56px 72px;
+}
+
+.downloads__title {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.6vw, 40px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.downloads__subtitle {
+  margin-top: 10px;
+  max-width: 58ch;
+  color: var(--muted);
+}
+
+.downloads__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.download-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.download-card--current {
+  border-color: var(--marker-deep);
+  box-shadow: 0 0 0 1px var(--marker-deep), var(--shadow-panel);
+}
+
+.download-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.download-card__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.download-card--current .download-card__icon {
+  background: var(--marker-soft);
+}
+
+.download-card__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.download-card__title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.download-card__requirement,
+.download-card__note {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.download-card__tag {
+  position: absolute;
+  top: -12px;
+  right: 18px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--marker);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.download-card__steps {
+  display: grid;
+  gap: 6px;
+  padding-left: 20px;
+  font-size: 15px;
+}
+
+.download-card__steps li::marker {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.download-card__note {
+  margin-top: auto;
+}
+
 /* ===== Pie ===== */
 
 .site-footer {
@@ -1039,6 +1177,15 @@ button {
 /* ===== Responsive ===== */
 
 @media (max-width: 860px) {
+  .downloads__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* En una sola columna, la descarga de este dispositivo va primero. */
+  .download-card--current {
+    order: -1;
+  }
+
   .workspace {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:

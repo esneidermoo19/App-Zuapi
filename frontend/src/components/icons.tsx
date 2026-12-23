@@ -153,3 +153,32 @@ export function GripIcon({ size }: IconProps) {
     </svg>
   );
 }
+
+export function MonitorIcon({ size }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <rect width="20" height="14" x="2" y="3" rx="2" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+    </svg>
+  );
+}
+
+export function SmartphoneIcon({ size }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <rect width="14" height="20" x="5" y="2" rx="2" />
+      <path d="M12 18h.01" />
+    </svg>
+  );
+}
+
+export function ShareIcon({ size }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="M8 9H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-2" />
+      <polyline points="16 6 12 2 8 6" />
+      <line x1="12" y1="2" x2="12" y2="15" />
+    </svg>
+  );
+}
