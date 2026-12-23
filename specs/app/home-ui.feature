@@ -4,8 +4,8 @@ Feature: Pantalla principal con selector de herramientas
 
   Background:
     Given la pantalla muestra el titulo "Conversor de archivos"
-    And un selector con las herramientas "Convertir audio", "PDF y Word",
-      "Quitar fondo", "Unir o dividir PDF", "Fotos a PDF o Word" y "Pasar a Markdown"
+    And un selector con las herramientas "Convertir audio", "PDF a Word",
+      "Word y Excel a PDF", "Quitar fondo", "Unir o dividir PDF", "Fotos a PDF o Word" y "Pasar a Markdown"
 
   Scenario: Herramienta por defecto
     Given abro la pagina sin ningun enlace a una herramienta

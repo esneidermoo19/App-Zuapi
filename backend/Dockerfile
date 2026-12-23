@@ -13,9 +13,13 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ffmpeg \
         libreoffice-writer \
+        libreoffice-calc \
         tesseract-ocr \
         tesseract-ocr-spa \
         fonts-dejavu \
+        fonts-liberation \
+        fonts-crosextra-carlito \
+        fonts-crosextra-caladea \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
