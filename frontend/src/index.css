@@ -544,6 +544,11 @@ button {
   background: var(--surface-sunken);
 }
 
+.segmented--three {
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+}
+
 .segmented__option {
   text-align: center;
   padding: 9px 10px;
@@ -703,6 +708,20 @@ button {
   align-items: center;
   gap: 10px;
   min-height: 24px;
+}
+
+.size-result {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.size-result__main {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .preview {

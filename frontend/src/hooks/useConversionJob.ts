@@ -6,6 +6,7 @@ interface JobResponse {
   job_id: string;
   status: JobStatus;
   error?: string | null;
+  result_size?: number | null;
 }
 
 interface ErrorResponse {
@@ -41,6 +42,7 @@ export function useConversionJob({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<JobStatus | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
+  const [resultSize, setResultSize] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestIdRef = useRef(0);
@@ -76,6 +78,7 @@ export function useConversionJob({
       setStatus(job.status);
 
       if (job.status === "done") {
+        setResultSize(job.result_size ?? null);
         setBusy(false);
         return;
       }
@@ -108,6 +111,7 @@ export function useConversionJob({
     setBusy(false);
     setStatus(null);
     setJobId(null);
+    setResultSize(null);
     setError(null);
   }, []);
 
@@ -117,6 +121,7 @@ export function useConversionJob({
     setBusy(true);
     setStatus("queued");
     setJobId(null);
+    setResultSize(null);
     setError(null);
 
     try {
@@ -144,5 +149,5 @@ export function useConversionJob({
     }
   };
 
-  return { busy, status, jobId, error, submit, reset };
+  return { busy, status, jobId, resultSize, error, submit, reset };
 }
