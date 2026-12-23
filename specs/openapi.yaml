@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Conversor API
-  version: 0.5.0
+  version: 0.6.0
 servers:
   - url: /api/v1
 paths:
@@ -168,6 +168,45 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: "Formato no soportado o rangos mal escritos (code: unsupported_format, invalid_ranges)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /pdf/organize:
+    post:
+      summary: Crear un job que reordena, gira y quita paginas de un PDF
+      description: "Las paginas que no aparecen en pages se quitan. Errores del job: invalid_file, page_out_of_range."
+      operationId: organizePdf
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, pages]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                pages:
+                  type: string
+                  description: "Paginas del resultado en orden, base 1 y sin repetir, con giro opcional a la derecha de 90, 180 o 270 grados (ej. 3,1:90,2)."
+      responses:
+        "202":
+          description: Job creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "413":
+          description: "Archivo demasiado grande (code: file_too_large)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: "Formato no soportado o lista de paginas mal escrita (code: unsupported_format, invalid_pages)"
           content:
             application/json:
               schema:

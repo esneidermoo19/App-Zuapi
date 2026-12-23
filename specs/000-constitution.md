@@ -10,6 +10,9 @@
 - Imagenes: fotos a PDF (una foto por pagina); fotos a DOCX con el texto editable reconocido por OCR.
 - Markdown: convertir XLSX, PDF o DOCX a Markdown (.md).
 
+## Alcance (v3)
+- PDF: reordenar, girar y quitar paginas viendo miniaturas (salida PDF).
+
 ## Principios
 1. Privacidad: los archivos se borran automaticamente; no se registran contenidos.
 2. Asincronia: toda conversion es un job (subir, consultar estado, descargar).

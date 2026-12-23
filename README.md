@@ -11,6 +11,7 @@ Conversor de archivos con API asincrona y frontend React. Subes un archivo, se p
 | Imagenes    | jpg, jpeg, png, webp       | PNG con transparencia     | rembg                 |
 | PDF: unir   | pdf, jpg, jpeg, png, webp (2 a 20) | Un solo PDF       | PyMuPDF               |
 | PDF: dividir | pdf (+ rangos opcionales) | ZIP con un PDF por rango o pagina | PyMuPDF    |
+| PDF: organizar | pdf            | PDF con las paginas reordenadas, giradas o quitadas | PyMuPDF (miniaturas: pdf.js) |
 | Fotos a PDF | jpg, jpeg, png, webp (1 a 20) | PDF, una foto por pagina | PyMuPDF          |
 | Fotos a Word | jpg, jpeg, png, webp (1 a 20) | DOCX con el texto (OCR) | Tesseract (spa, eng) |
 | Markdown    | xlsx, pdf, docx            | .md (tablas por hoja en Excel) | markitdown       |
@@ -74,6 +75,7 @@ El frontend corre en `http://localhost:5173` y hace proxy de `/api` hacia `local
 | POST   | `/api/v1/markdown/convert`        | XLSX, PDF o DOCX a Markdown (multipart: `file`) |
 | POST   | `/api/v1/pdf/merge`               | Une PDF y fotos en orden (multipart: `files` repetido) |
 | POST   | `/api/v1/pdf/split`               | Divide un PDF (multipart: `file`, `ranges` opcional, ej. `1-3,5`) |
+| POST   | `/api/v1/pdf/organize`            | Reordena, gira y quita paginas (multipart: `file`, `pages`, ej. `3,1:90,2`) |
 | GET    | `/api/v1/jobs/{job_id}`           | Estado de un job                              |
 | GET    | `/api/v1/jobs/{job_id}/download`  | Descarga el resultado                         |
 
