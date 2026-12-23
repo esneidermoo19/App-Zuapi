@@ -12,6 +12,7 @@
 - Documentos: convertir Word (DOC, DOCX) y Excel (XLS, XLSX) a PDF.
 
 ## Alcance (v3)
+- PDF: reordenar, girar y quitar paginas viendo miniaturas (salida PDF).
 - PDF: poner contrasena (AES-256) y quitar la contrasena que el usuario ya conoce.
 
 ## Principios

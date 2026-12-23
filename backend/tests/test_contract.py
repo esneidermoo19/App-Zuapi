@@ -15,6 +15,7 @@ SPEC_PATHS = [
     "/images/to-docx",
     "/pdf/merge",
     "/pdf/split",
+    "/pdf/organize",
     "/pdf/protect",
     "/pdf/unlock",
     "/markdown/convert",

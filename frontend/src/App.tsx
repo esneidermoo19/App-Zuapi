@@ -4,6 +4,7 @@ import DocumentConverter from "./features/documents/DocumentConverter";
 import OfficeToPdfConverter from "./features/documents/OfficeToPdfConverter";
 import ImageBackgroundRemover from "./features/images/ImageBackgroundRemover";
 import PdfTools from "./features/pdf/PdfTools";
+import PdfOrganizer from "./features/pdf/PdfOrganizer";
 import PdfProtect from "./features/pdf/PdfProtect";
 import ImagesConverter from "./features/images/ImagesConverter";
 import MarkdownConverter from "./features/markdown/MarkdownConverter";
@@ -47,6 +48,12 @@ const TOOLS: Tool[] = [
     name: "Unir o dividir PDF",
     flow: ["pdf", "jpg", "→", "pdf", "zip"],
     panel: <PdfTools />,
+  },
+  {
+    id: "organizar",
+    name: "Organizar páginas",
+    flow: ["pdf", "→", "pdf"],
+    panel: <PdfOrganizer />,
   },
   {
     id: "proteger",

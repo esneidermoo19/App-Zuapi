@@ -125,3 +125,31 @@ export function LockIcon({ size }: IconProps) {
     </svg>
   );
 }
+
+export function PagesIcon({ size }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <rect width="8" height="10" x="3" y="3" rx="1.5" />
+      <rect width="8" height="10" x="13" y="11" rx="1.5" />
+      <path d="M15 5h3a2 2 0 0 1 2 2v1" />
+      <path d="M9 19H6a2 2 0 0 1-2-2v-1" />
+    </svg>
+  );
+}
+
+export function RotateIcon({ size }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+      <polyline points="21 3 21 8 16 8" />
+    </svg>
+  );
+}
+
+export function GripIcon({ size }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" />
+    </svg>
+  );
+}
