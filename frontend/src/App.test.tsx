@@ -23,6 +23,7 @@ test("muestra el selector con todas las herramientas", () => {
     "Word y Excel a PDF",
     "Quitar fondo",
     "Unir o dividir PDF",
+    "Organizar páginas",
     "Fotos a PDF o Word",
     "Pasar a Markdown",
   ]);
