@@ -8,6 +8,7 @@ import {
   MusicIcon,
   DownloadIcon,
 } from "../../components/icons";
+import { securityFailureMessage } from "../../hooks/securityMessages";
 
 const FORMATS = ["mp3", "wav", "ogg", "flac", "m4a"] as const;
 
@@ -40,6 +41,8 @@ function serverMessage(body: unknown): string | undefined {
 }
 
 function jobFailureMessage(code: string | null | undefined): string {
+  const security = securityFailureMessage(code);
+  if (security) return security;
   if (code === "invalid_file") {
     return "El archivo no es un audio valido.";
   }

@@ -141,6 +141,18 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 
 El modelo de rembg (u2netp) se descarga al construir la imagen del backend.
 
+## Seguridad
+
+Los archivos subidos nunca se ejecutan, solo se leen. Las medidas (detalle en `specs/000-constitution.md`):
+
+- Firma real del archivo (magic bytes) contra su extension antes de procesar; un `.png` que en realidad
+  es un ejecutable falla con `invalid_file` sin llegar a ningun lector.
+- Limites contra bombas: pixeles de imagen, tamano descomprimido de DOCX/XLSX y paginas de PDF
+  (`file_too_complex`).
+- Tiempo maximo por herramienta externa (`timeout`) y como maximo 2 conversiones a la vez.
+- Contenedor sin root, sin capacidades, con limite de CPU, memoria y procesos; el backend no se expone.
+- nginx con limite de peticiones por IP y de tamano de subida; los archivos se borran a los 30 minutos.
+
 ## Despliegue automatico
 
 Coolify despliega la rama `main`. Cada push a `main` (por ejemplo, al fusionar un PR) corre el CI y,
