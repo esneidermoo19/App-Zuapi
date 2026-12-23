@@ -966,6 +966,17 @@ button {
   animation: spin 0.7s linear infinite;
 }
 
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -1138,6 +1149,17 @@ button {
     padding: 4px 24px 8px;
     gap: 8px;
     scrollbar-width: none;
+  }
+
+  /* Espacio al final para que incluso la ultima herramienta pueda quedar de primera. */
+  .picker::after {
+    content: "";
+    flex: 0 0 calc(100% - 200px);
+  }
+
+  /* El panel entra con un desliz corto al cambiar de herramienta. */
+  .panel:not([hidden]) {
+    animation: panel-in 0.28s ease-out;
   }
 
   .picker::-webkit-scrollbar {

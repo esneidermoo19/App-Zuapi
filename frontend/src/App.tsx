@@ -95,6 +95,25 @@ function Ext({ name }: { name: string }) {
 export default function App() {
   const [active, setActive] = useState(toolFromHash);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const pickerRef = useRef<HTMLDivElement | null>(null);
+  const firstRender = useRef(true);
+
+  // En el celular el selector es un carrusel: la herramienta elegida se desliza
+  // hasta quedar de primera. En escritorio (lista vertical) no hace nada.
+  useEffect(() => {
+    const picker = pickerRef.current;
+    const tab = tabRefs.current[active];
+    const instant = firstRender.current;
+    firstRender.current = false;
+    if (!picker || !tab || picker.scrollWidth <= picker.clientWidth) return;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const paddingLeft = parseFloat(getComputedStyle(picker).paddingLeft) || 0;
+    const offset = tab.getBoundingClientRect().left - picker.getBoundingClientRect().left;
+    picker.scrollTo?.({
+      left: picker.scrollLeft + offset - paddingLeft,
+      behavior: instant || reduceMotion ? "auto" : "smooth",
+    });
+  }, [active]);
 
   useEffect(() => {
     const onHashChange = () => setActive(toolFromHash());
@@ -151,6 +170,7 @@ export default function App() {
         </div>
 
         <div
+          ref={pickerRef}
           className="picker"
           role="tablist"
           aria-label="Herramientas"
