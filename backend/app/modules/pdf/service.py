@@ -128,7 +128,7 @@ def split(source: Path, ranges: list[tuple[int, int]] | None, stem: str, destina
 def start_merge(job: JobRecord, sources: list[Path], output_name: str) -> None:
     """Lanza la union en segundo plano sin bloquear la respuesta HTTP."""
     destination = job_workdir(job.job_id) / "output.pdf"
-    start_job(job, lambda: merge(sources, destination), output_name)
+    start_job(job, lambda: merge(sources, destination), output_name, sources)
 
 
 def start_split(
@@ -136,4 +136,4 @@ def start_split(
 ) -> None:
     """Lanza la division en segundo plano sin bloquear la respuesta HTTP."""
     destination = job_workdir(job.job_id) / "output.zip"
-    start_job(job, lambda: split(source, ranges, stem, destination), f"{stem}.zip")
+    start_job(job, lambda: split(source, ranges, stem, destination), f"{stem}.zip", [source])

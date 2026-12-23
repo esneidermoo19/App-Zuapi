@@ -122,3 +122,10 @@ def test_archivo_demasiado_grande(client, monkeypatch, action):
     response = post(client, action, make_pdf())
     assert response.status_code == 413
     assert response.json()["detail"]["code"] == "file_too_large"
+
+
+@pytest.mark.parametrize(("action", "content"), [("protect", make_pdf()), ("unlock", encrypted())])
+def test_pdf_con_demasiadas_paginas(client, wait_for_job, monkeypatch, action, content):
+    monkeypatch.setattr(settings, "max_pdf_pages", 1)
+    final = finish(client, post(client, action, content), wait_for_job)
+    assert (final["status"], final["error"]) == ("failed", "file_too_complex")

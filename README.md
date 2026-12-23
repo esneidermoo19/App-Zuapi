@@ -144,6 +144,30 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 
 El modelo de rembg (u2netp) se descarga al construir la imagen del backend.
 
+## Seguridad
+
+Los archivos subidos nunca se ejecutan, solo se leen. Las medidas (detalle en `specs/000-constitution.md`):
+
+- Firma real del archivo (magic bytes) contra su extension antes de procesar; un `.png` que en realidad
+  es un ejecutable falla con `invalid_file` sin llegar a ningun lector.
+- Limites contra bombas: pixeles de imagen, tamano descomprimido de DOCX/XLSX y paginas de PDF
+  (`file_too_complex`).
+- Tiempo maximo por herramienta externa (`timeout`) y como maximo 2 conversiones a la vez.
+- Contenedor sin root, sin capacidades, con limite de CPU, memoria y procesos; el backend no se expone.
+- nginx con limite de peticiones por IP y de tamano de subida; los archivos se borran a los 30 minutos.
+
+## Despliegue automatico
+
+Coolify despliega la rama `main`. Cada push a `main` (por ejemplo, al fusionar un PR) corre el CI y,
+si pasa, el workflow `Deploy` (`.github/workflows/deploy.yml`) pide a Coolify un nuevo despliegue.
+Si el CI falla, no se despliega. Tambien se puede lanzar a mano desde la pestana Actions.
+
+Configuracion en GitHub, en Settings > Secrets and variables > Actions:
+
+- Variable `COOLIFY_URL`: URL del panel de Coolify.
+- Variable `COOLIFY_APP_UUID`: UUID de la aplicacion `zuapi` en Coolify.
+- Secreto `COOLIFY_TOKEN`: token de API de Coolify (Keys & Tokens > API tokens) con permiso `deploy`.
+
 ## Metodo de trabajo
 
 Spec-driven: nada se implementa sin spec previa en `specs/`. El contrato HTTP vive en `specs/openapi.yaml` y cada escenario Gherkin de `specs/<modulo>/*.feature` tiene al menos un test.

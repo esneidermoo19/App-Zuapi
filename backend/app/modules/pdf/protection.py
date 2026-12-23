@@ -59,9 +59,11 @@ def unlock(source: Path, password: str, destination: Path) -> Path:
 
 def start_protect(job: JobRecord, source: Path, password: str, stem: str) -> None:
     destination = job_workdir(job.job_id) / "output.pdf"
-    start_job(job, lambda: protect(source, password, destination), f"{stem}_protegido.pdf")
+    output_name = f"{stem}_protegido.pdf"
+    start_job(job, lambda: protect(source, password, destination), output_name, [source])
 
 
 def start_unlock(job: JobRecord, source: Path, password: str, stem: str) -> None:
     destination = job_workdir(job.job_id) / "output.pdf"
-    start_job(job, lambda: unlock(source, password, destination), f"{stem}_sin_contrasena.pdf")
+    output_name = f"{stem}_sin_contrasena.pdf"
+    start_job(job, lambda: unlock(source, password, destination), output_name, [source])

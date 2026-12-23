@@ -58,6 +58,11 @@ Feature: Poner y quitar la contrasena de un PDF
     Then el job termina en estado "failed"
     And el error indica "invalid_file"
 
+  Scenario: PDF con demasiadas paginas
+    When subo a cualquiera de los dos un PDF con mas paginas que el maximo permitido
+    Then el job termina en estado "failed"
+    And el error indica "file_too_complex"
+
   Scenario: Archivo demasiado grande
     When subo un archivo que supera el limite a cualquiera de los dos
     Then recibo un error 413 con el codigo "file_too_large"

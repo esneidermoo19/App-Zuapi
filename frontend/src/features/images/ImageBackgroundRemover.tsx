@@ -8,6 +8,7 @@ import {
   DownloadIcon,
   WandSparklesIcon,
 } from "../../components/icons";
+import { securityFailureMessage } from "../../hooks/securityMessages";
 
 type JobStatus = "queued" | "processing" | "done" | "failed";
 
@@ -38,6 +39,8 @@ function serverMessage(body: unknown): string | undefined {
 }
 
 function jobFailureMessage(code: string | null | undefined): string {
+  const security = securityFailureMessage(code);
+  if (security) return security;
   if (code === "invalid_file") {
     return "La imagen no es valida.";
   }
