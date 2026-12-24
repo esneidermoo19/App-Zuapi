@@ -60,6 +60,19 @@ test("PDF sin texto: muestra un mensaje claro", async () => {
   );
 });
 
+test("avisa que el PDF tiene contrasena", async () => {
+  mockFetch((url) =>
+    url.endsWith("/api/v1/markdown/convert")
+      ? { status: 202, body: { job_id: "x", status: "queued" } }
+      : { status: 200, body: { job_id: "x", status: "failed", error: "password_protected" } },
+  );
+  render(<MarkdownConverter pollIntervalMs={10} />);
+  chooseFile("privado.pdf");
+  fireEvent.click(screen.getByRole("button", { name: "Convertir a Markdown" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(/tiene contraseña/);
+});
+
 test("sin conexion con el servidor", async () => {
   vi.stubGlobal(
     "fetch",

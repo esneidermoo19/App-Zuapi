@@ -120,6 +120,14 @@ def test_unir_formato_no_soportado(client):
     assert response.json()["detail"]["code"] == "unsupported_format"
 
 
+def test_unir_pdf_con_contrasena(client, protected_pdf, wait_for_job):
+    response = post_merge(client, ("a.pdf", make_pdf(1)), ("b.pdf", protected_pdf))
+    assert response.status_code == 202
+    final = wait_for_job(client, response.json()["job_id"])
+    assert final["status"] == "failed"
+    assert final["error"] == "password_protected"
+
+
 def test_unir_archivo_corrupto(client, wait_for_job):
     response = post_merge(client, ("a.pdf", make_pdf(1)), ("roto.pdf", b"esto no es un pdf"))
     assert response.status_code == 202
@@ -194,6 +202,14 @@ def test_dividir_formato_no_soportado(client):
     response = post_split(client, "nota.docx", b"PK")
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "unsupported_format"
+
+
+def test_dividir_pdf_con_contrasena(client, protected_pdf, wait_for_job):
+    response = post_split(client, "privado.pdf", protected_pdf)
+    assert response.status_code == 202
+    final = wait_for_job(client, response.json()["job_id"])
+    assert final["status"] == "failed"
+    assert final["error"] == "password_protected"
 
 
 def test_dividir_archivo_corrupto(client, wait_for_job):

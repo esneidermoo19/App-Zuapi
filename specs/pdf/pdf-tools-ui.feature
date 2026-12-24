@@ -41,6 +41,10 @@ Feature: Pantalla de unir y dividir PDF
     When el job termina en estado "failed" con el error "page_out_of_range"
     Then se muestra una alerta que dice "El rango incluye paginas que no existen"
 
+  Scenario: PDF con contrasena
+    When el job termina en estado "failed" con el error "password_protected"
+    Then se muestra una alerta que dice que el archivo tiene contrasena
+
   Scenario: No hay conexion con el servidor
     When el servidor no responde
     Then se muestra una alerta que menciona "servidor"

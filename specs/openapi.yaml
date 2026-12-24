@@ -99,7 +99,7 @@ paths:
   /pdf/merge:
     post:
       summary: Crear un job que une PDF y fotos en un solo PDF
-      description: "Entradas: pdf, jpg, jpeg, png, webp. Minimo 2 archivos. La suma de tamanos no supera max_upload_mb. Errores del job: invalid_file."
+      description: "Entradas: pdf, jpg, jpeg, png, webp. Minimo 2 archivos. La suma de tamanos no supera max_upload_mb. Errores del job: invalid_file, password_protected."
       operationId: mergePdf
       requestBody:
         required: true
@@ -138,7 +138,7 @@ paths:
   /pdf/split:
     post:
       summary: Crear un job que divide un PDF (salida .zip)
-      description: "Sin ranges divide pagina por pagina. Errores del job: invalid_file, page_out_of_range."
+      description: "Sin ranges divide pagina por pagina. Errores del job: invalid_file, password_protected, page_out_of_range."
       operationId: splitPdf
       requestBody:
         required: true
@@ -453,7 +453,7 @@ paths:
   /markdown/convert:
     post:
       summary: Crear un job que convierte XLSX, PDF o DOCX a Markdown
-      description: "Errores del job: invalid_file, no_text_found."
+      description: "Errores del job: invalid_file, password_protected, no_text_found."
       operationId: convertMarkdown
       requestBody:
         required: true

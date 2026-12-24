@@ -87,14 +87,8 @@ def test_archivo_corrupto(client, wait_for_job):
     assert final["error"] == "invalid_file"
 
 
-def test_pdf_con_contrasena(client, sample_pdf, wait_for_job):
-    import pymupdf
-
-    with pymupdf.open(str(sample_pdf)) as document:
-        protected = document.tobytes(
-            encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="clave", owner_pw="clave"
-        )
-    response = post_document(client, "privado.pdf", protected)
+def test_pdf_con_contrasena(client, protected_pdf, wait_for_job):
+    response = post_document(client, "privado.pdf", protected_pdf)
     assert response.status_code == 202
 
     final = wait_for_job(client, response.json()["job_id"])

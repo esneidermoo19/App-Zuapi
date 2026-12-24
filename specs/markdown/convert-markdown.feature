@@ -32,6 +32,11 @@ Feature: Convertir documentos a Markdown
     When subo "nota.txt"
     Then recibo un error 422 con el codigo "unsupported_format"
 
+  Scenario: PDF con contrasena
+    When subo un PDF que pide contrasena al abrirse
+    Then el job termina en estado "failed"
+    And el error indica "password_protected"
+
   Scenario: Archivo corrupto
     When subo "roto.xlsx" que no es un Excel valido
     Then el job termina en estado "failed"

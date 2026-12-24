@@ -6,6 +6,7 @@ import zipfile
 from pathlib import Path
 
 from app.core.jobs import JobRecord
+from app.core.security import PASSWORD_PROTECTED
 from app.core.uploads import JobError, job_workdir, start_job
 
 ALLOWED_FORMATS = ("xlsx", "pdf", "docx")
@@ -21,9 +22,12 @@ def _ensure_valid_container(source: Path) -> None:
     import pymupdf
 
     try:
-        pymupdf.open(str(source), filetype="pdf").close()
+        with pymupdf.open(str(source), filetype="pdf") as document:
+            protected = bool(document.needs_pass)
     except Exception as error:
         raise JobError("invalid_file") from error
+    if protected:
+        raise JobError(PASSWORD_PROTECTED)
 
 
 def to_markdown(source: Path, destination: Path) -> Path:

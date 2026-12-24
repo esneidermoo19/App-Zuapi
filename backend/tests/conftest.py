@@ -108,3 +108,14 @@ def wait_for_job():
         raise AssertionError(f"El job {job_id} no termino en {timeout}s")
 
     return _wait
+
+
+@pytest.fixture
+def protected_pdf(sample_pdf) -> bytes:
+    """PDF que pide contrasena al abrirse."""
+    import pymupdf
+
+    with pymupdf.open(str(sample_pdf)) as document:
+        return document.tobytes(
+            encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="clave", owner_pw="clave"
+        )

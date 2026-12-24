@@ -140,6 +140,21 @@ test("rango fuera del documento: muestra un mensaje claro", async () => {
   expect(screen.queryByRole("link", { name: "Descargar" })).not.toBeInTheDocument();
 });
 
+test("avisa que el PDF tiene contrasena", async () => {
+  mockFetch((url) => {
+    if (url.endsWith("/api/v1/pdf/split")) {
+      return { status: 202, body: { job_id: "x", status: "queued" } };
+    }
+    return { status: 200, body: { job_id: "x", status: "failed", error: "password_protected" } };
+  });
+  render(<PdfTools pollIntervalMs={10} />);
+  chooseSplitFile();
+  fireEvent.click(screen.getByRole("button", { name: "Dividir" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(/tiene contraseña/);
+  expect(screen.queryByRole("link", { name: "Descargar" })).not.toBeInTheDocument();
+});
+
 test("sin conexion con el servidor", async () => {
   vi.stubGlobal(
     "fetch",

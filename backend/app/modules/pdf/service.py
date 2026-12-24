@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from app.core.jobs import JobRecord
-from app.core.security import run_tool
+from app.core.security import PASSWORD_PROTECTED, run_tool
 from app.core.uploads import JobError, http_error, job_workdir, start_job
 from app.modules.pdf import compressor
 
@@ -81,6 +81,9 @@ def _open_as_pdf(source: Path):
 
     if source.suffix.lstrip(".") == PDF_FORMAT:
         document = pymupdf.open(str(source), filetype="pdf")
+        if document.needs_pass:
+            document.close()
+            raise JobError(PASSWORD_PROTECTED)
         if document.page_count == 0:
             raise JobError("invalid_file")
         return document
@@ -156,6 +159,8 @@ def split(source: Path, ranges: list[tuple[int, int]] | None, stem: str, destina
 
     document = pymupdf.open(str(source), filetype="pdf")
     try:
+        if document.needs_pass:
+            raise JobError(PASSWORD_PROTECTED)
         total = document.page_count
         if total == 0:
             raise JobError("invalid_file")
@@ -226,7 +231,7 @@ def compress(source: Path, level: str, destination: Path) -> Path:
     ]
     result = run_tool(command, cwd=_BACKEND_ROOT)
     if result.returncode == compressor.EXIT_PASSWORD_PROTECTED:
-        raise JobError("password_protected")
+        raise JobError(PASSWORD_PROTECTED)
     if result.returncode != 0:
         raise JobError("invalid_file")
     if destination.stat().st_size >= source.stat().st_size:

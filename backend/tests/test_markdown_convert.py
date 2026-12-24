@@ -102,6 +102,14 @@ def test_formato_no_soportado(client):
     assert response.json()["detail"]["code"] == "unsupported_format"
 
 
+def test_pdf_con_contrasena(client, protected_pdf, wait_for_job):
+    response = post_markdown(client, "privado.pdf", protected_pdf)
+    assert response.status_code == 202
+    final = wait_for_job(client, response.json()["job_id"], timeout=30.0)
+    assert final["status"] == "failed"
+    assert final["error"] == "password_protected"
+
+
 def test_archivo_corrupto(client, wait_for_job):
     response = post_markdown(client, "roto.xlsx", b"esto no es un excel")
     assert response.status_code == 202
