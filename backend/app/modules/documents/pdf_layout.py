@@ -15,12 +15,14 @@ pdf2docx, por defecto, produce documentos que se ven desordenados en Word:
 
 - Una imagen con texto al lado acababa metida dentro de una linea de texto,
   con el parrafo partido y un hueco enorme.
+- Todas las imagenes se guardan en PNG, y las fotos multiplican el peso del Word.
 
 Este modulo corrige esos puntos sin cambiar la API de conversion.
 """
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 from docx import Document
@@ -57,8 +59,13 @@ TBLPR_ORDER = [
 # Separacion (pt) entre una imagen con texto al lado y ese texto.
 WRAP_GAP_PT = 6.0
 
+# Las imagenes PNG que pesan menos que esto se dejan como estan.
+MIN_PHOTO_BYTES = 100 * 1024
+PHOTO_JPEG_QUALITY = 90
+
 _patched = False
 _original_identify_floating_images = None
+_original_extract_images = None
 
 
 def _set_borderless_layout(table, widths: list[float]) -> None:
@@ -221,18 +228,53 @@ def _wrap_text_around(paragraph) -> None:
         anchor.remove(wrap_none)
 
 
+def _lighten_photo(png: bytes) -> bytes:
+    """Pasa a JPEG una imagen opaca si asi pesa menos de la mitad.
+
+    Las fotos bajan mucho mas que eso; los graficos y capturas, que en JPEG perderian
+    nitidez, comprimen bien en PNG y se quedan sin perdida.
+    """
+    from PIL import Image
+
+    if len(png) < MIN_PHOTO_BYTES:
+        return png
+    with Image.open(io.BytesIO(png)) as image:
+        if image.mode not in ("RGB", "L"):
+            return png
+        buffer = io.BytesIO()
+        image.save(
+            buffer,
+            format="JPEG",
+            quality=PHOTO_JPEG_QUALITY,
+            icc_profile=image.info.get("icc_profile"),
+        )
+    jpeg = buffer.getvalue()
+    return jpeg if len(jpeg) * 2 < len(png) else png
+
+
+def _extract_light_images(self, *args, **kwargs):
+    """Envuelve ``ImagesExtractor.extract_images`` para aligerar las fotos."""
+    images = _original_extract_images(self, *args, **kwargs)
+    for image in images:
+        image["image"] = _lighten_photo(image["image"])
+    return images
+
+
 def apply_patches() -> None:
-    """Aplica una sola vez el reemplazo de la maquetacion por columnas."""
+    """Aplica una sola vez los reemplazos de maquetacion y de imagenes."""
     global _patched
     if _patched:
         return
-    global _original_identify_floating_images
+    global _original_identify_floating_images, _original_extract_images
+    from pdf2docx.image.ImagesExtractor import ImagesExtractor
     from pdf2docx.layout.Blocks import Blocks
     from pdf2docx.layout.Sections import Sections
 
     Sections.make_docx = _sections_make_docx
     _original_identify_floating_images = Blocks._identify_floating_images
     Blocks._identify_floating_images = _identify_wrapped_images
+    _original_extract_images = ImagesExtractor.extract_images
+    ImagesExtractor.extract_images = _extract_light_images
     _patched = True
 
 

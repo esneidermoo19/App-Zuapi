@@ -109,3 +109,12 @@ Feature: Convertir documentos entre PDF, Word y Excel
     Then el DOCX coloca la imagen como imagen flotante en su posicion, con el texto rodeandola
     And la imagen no queda metida dentro de una linea de texto
     And el texto al lado de la imagen no lleva una sangria extra del ancho de la imagen
+
+  Scenario: Foto grande dentro del PDF
+    When subo un PDF que contiene una foto grande en JPEG
+    Then el DOCX conserva la foto con todos sus pixeles
+    And el DOCX no pesa mucho mas que el PDF
+
+  Scenario: Grafico o captura dentro del PDF
+    When subo un PDF que contiene un grafico de colores planos
+    Then el DOCX guarda el grafico sin perdida de calidad

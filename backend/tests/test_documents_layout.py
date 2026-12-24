@@ -7,7 +7,7 @@ from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Pt
 
-from app.modules.documents.pdf_layout import polish_docx
+from app.modules.documents.pdf_layout import MIN_PHOTO_BYTES, polish_docx
 from app.modules.documents.service import _convert_pdf_to_docx
 
 LOREM = (
@@ -149,3 +149,55 @@ def test_imagen_con_texto_al_lado(tmp_path):
     beside = next(p for p in document.paragraphs if p.text.startswith("TEXTO AL LADO"))
     assert (beside.paragraph_format.left_indent or 0) < Pt(20)
     assert any(p.text.startswith("TEXTO DEBAJO") for p in document.paragraphs)
+
+
+def docx_images(document) -> list[bytes]:
+    return [
+        part.blob for part in document.part.package.iter_parts() if "/media/" in part.partname
+    ]
+
+
+def test_foto_grande_no_engorda_el_docx(tmp_path):
+    import io
+
+    import pymupdf
+    from PIL import Image
+
+    noise = Image.effect_noise((300, 200), 60).resize((2400, 1600))
+    buffer = io.BytesIO()
+    Image.merge("RGB", (noise, noise.rotate(180), noise)).save(buffer, "JPEG", quality=90)
+    photo = buffer.getvalue()
+
+    document = convert(
+        tmp_path, lambda page: page.insert_image(pymupdf.Rect(72, 72, 372, 272), stream=photo)
+    )
+
+    (image,) = docx_images(document)
+    assert Image.open(io.BytesIO(image)).size == (2400, 1600)
+    assert (tmp_path / "salida.docx").stat().st_size < 1.5 * len(photo) + 50_000
+
+
+def test_grafico_de_colores_planos_queda_sin_perdida(tmp_path):
+    import io
+
+    import pymupdf
+    from PIL import Image, ImageDraw
+
+    # Muchas barras finas: pesa mas del minimo, pero en JPEG no bajaria a la mitad.
+    chart = Image.new("RGB", (2400, 1600), "white")
+    draw = ImageDraw.Draw(chart)
+    for x in range(0, 2400, 4):
+        draw.rectangle((x, (x * 7919) % 1500, x + 1, 1599), fill=(x % 256, 80, 160))
+    buffer = io.BytesIO()
+    chart.save(buffer, "PNG")
+
+    document = convert(
+        tmp_path,
+        lambda page: page.insert_image(
+            pymupdf.Rect(72, 72, 372, 272), stream=buffer.getvalue()
+        ),
+    )
+
+    (image,) = docx_images(document)
+    assert len(image) > MIN_PHOTO_BYTES
+    assert Image.open(io.BytesIO(image)).convert("RGB").tobytes() == chart.tobytes()
