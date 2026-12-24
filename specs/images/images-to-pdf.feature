@@ -22,6 +22,22 @@ Feature: Convertir fotos a PDF
     When subo "logo.png" con fondo transparente
     Then la pagina del PDF muestra la imagen sobre fondo blanco
 
+  Scenario: Foto vertical de celular
+    Given una foto guardada acostada, con el giro anotado en sus datos EXIF
+    When la subo
+    Then la pagina del PDF la muestra derecha
+
+  Scenario: Foto con mas pixeles que una pagina
+    When subo una foto de 4000 x 3000 pixeles
+    Then la pagina del PDF no supera el tamano A4, en vertical u horizontal segun la foto
+    And la foto conserva todos sus pixeles
+    And el PDF no pesa mucho mas que la foto
+
+  Scenario: Captura de pantalla en PNG
+    When subo una captura en PNG
+    Then la imagen del PDF es identica, sin perdida de calidad
+    And el PDF no pesa mas del doble que la captura
+
   Scenario: Demasiados archivos
     When subo 21 fotos
     Then recibo un error 422 con el codigo "too_many_files"

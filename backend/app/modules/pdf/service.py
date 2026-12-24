@@ -22,6 +22,9 @@ SPLIT_FORMATS = (PDF_FORMAT,)
 ORGANIZE_FORMATS = (PDF_FORMAT,)
 COMPRESS_FORMATS = (PDF_FORMAT,)
 
+A4_SHORT_PT, A4_LONG_PT = 595, 842
+PHOTO_JPEG_QUALITY = 90
+
 _BACKEND_ROOT = Path(__file__).resolve().parents[3]
 
 _RANGE_PART = re.compile(r"^(\d+)(?:-(\d+))?$")
@@ -84,25 +87,44 @@ def _open_as_pdf(source: Path):
     return image_to_pdf_page(source)
 
 
+def _photo_page_size(width: int, height: int) -> tuple[float, float]:
+    """Tamano de la pagina en puntos: el de la foto, reducido si no cabe en un A4."""
+    short, long = sorted((width, height))
+    scale = min(1.0, A4_SHORT_PT / short, A4_LONG_PT / long)
+    return width * scale, height * scale
+
+
 def image_to_pdf_page(source: Path):
-    """Convierte una foto en un PDF de una pagina del tamano de la imagen, sobre fondo blanco."""
+    """Convierte una foto en un PDF de una pagina, derecha y sobre fondo blanco.
+
+    La foto conserva todos sus pixeles. Las PNG y las que tienen transparencia se guardan sin
+    perdida; el resto va en JPEG, porque guardarlas sin perdida multiplica el peso del PDF.
+    """
     import io
 
     import pymupdf
-    from PIL import Image
+    from PIL import Image, ImageOps
 
-    with Image.open(source) as image:
-        image.load()
+    with Image.open(source) as original:
+        lossless = original.format == "PNG"
+        # El celular suele guardar la foto acostada y anotar el giro en los datos EXIF.
+        image = ImageOps.exif_transpose(original)
+        # El perfil de color solo sirve si la foto ya estaba en RGB.
+        icc_profile = image.info.get("icc_profile") if image.mode in ("RGB", "RGBA") else None
         if image.mode in ("RGBA", "LA", "P"):
             rgba = image.convert("RGBA")
             background = Image.new("RGB", rgba.size, "white")
             background.paste(rgba, mask=rgba.getchannel("A"))
             image = background
+            lossless = True
         else:
             image = image.convert("RGB")
         buffer = io.BytesIO()
-        image.save(buffer, format="PNG")
-        width, height = image.size
+        if lossless:
+            image.save(buffer, format="PNG", icc_profile=icc_profile)
+        else:
+            image.save(buffer, format="JPEG", quality=PHOTO_JPEG_QUALITY, icc_profile=icc_profile)
+    width, height = _photo_page_size(*image.size)
     document = pymupdf.open()
     page = document.new_page(width=width, height=height)
     page.insert_image(page.rect, stream=buffer.getvalue())
@@ -121,7 +143,8 @@ def merge(sources: list[Path], destination: Path) -> Path:
                 merged.insert_pdf(part)
             finally:
                 part.close()
-        merged.save(str(destination))
+        # Sin deflate, las fotos sin perdida se guardan en bruto (3 bytes por pixel).
+        merged.save(str(destination), deflate=True)
     finally:
         merged.close()
     return destination

@@ -18,7 +18,7 @@ Feature: Unir PDF y fotos en un solo PDF
     When subo "a.pdf" de 2 paginas, "foto.jpg" y "captura.png"
     Then el job termina en estado "done"
     And puedo descargar un archivo ".pdf" de 4 paginas
-    And cada foto ocupa una pagina propia
+    And cada foto ocupa una pagina propia, derecha y de tamano A4 como maximo
 
   Scenario: Formatos admitidos
     Then se aceptan archivos pdf, jpg, jpeg, png y webp

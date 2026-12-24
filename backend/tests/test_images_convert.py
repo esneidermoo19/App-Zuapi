@@ -90,6 +90,69 @@ def test_foto_con_transparencia_sobre_fondo_blanco(client, wait_for_job):
     assert pixel == (255, 255, 255)
 
 
+def noisy_image(width: int, height: int):
+    """Imagen con detalle, para que el peso se parezca al de una foto real."""
+    from PIL import Image
+
+    noise = Image.effect_noise((width // 8, height // 8), 60).resize((width, height))
+    return Image.merge("RGB", (noise, noise.rotate(180), noise))
+
+
+def encoded(image, fmt: str, **options) -> bytes:
+    buffer = io.BytesIO()
+    image.save(buffer, format=fmt, **options)
+    return buffer.getvalue()
+
+
+def test_foto_vertical_de_celular_sale_derecha(client, wait_for_job):
+    from PIL import Image
+
+    # Derecha es 60x80 con la mitad de arriba roja; se guarda acostada con orientacion EXIF 6.
+    upright = Image.new("RGB", (60, 80), "blue")
+    upright.paste("red", (0, 0, 60, 40))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    photo = encoded(upright.transpose(Image.Transpose.ROTATE_90), "JPEG", exif=exif)
+
+    response = post(client, "to-pdf", ("celular.jpg", photo))
+    download = finished_download(client, response, wait_for_job)
+    with pymupdf.open(stream=download.content, filetype="pdf") as document:
+        page = document[0].get_pixmap()
+    assert (page.width, page.height) == (60, 80)
+    top, bottom = page.pixel(30, 10), page.pixel(30, 70)
+    assert top[0] > 200 and top[2] < 50
+    assert bottom[2] > 200 and bottom[0] < 50
+
+
+@pytest.mark.parametrize("size", [(4000, 3000), (3000, 4000)])
+def test_foto_grande_cabe_en_a4_sin_engordar(client, wait_for_job, size):
+    photo = encoded(noisy_image(*size), "JPEG", quality=90)
+    response = post(client, "to-pdf", ("grande.jpg", photo))
+    download = finished_download(client, response, wait_for_job)
+    with pymupdf.open(stream=download.content, filetype="pdf") as document:
+        rect = document[0].rect
+        _, _, width, height, *_ = document[0].get_images()[0]
+    assert min(rect.width, rect.height) <= 595.5
+    assert max(rect.width, rect.height) <= 842.5
+    assert (rect.width > rect.height) == (size[0] > size[1])
+    assert (width, height) == size
+    assert len(download.content) < 1.5 * len(photo)
+
+
+def test_captura_png_sin_perdida_ni_peso_extra(client, wait_for_job):
+    from PIL import Image
+
+    capture = Image.new("RGB", (1600, 1000), "white")
+    capture.paste(noisy_image(400, 400), (100, 100))
+    data = encoded(capture, "PNG")
+    response = post(client, "to-pdf", ("captura.png", data))
+    download = finished_download(client, response, wait_for_job)
+    with pymupdf.open(stream=download.content, filetype="pdf") as document:
+        pixmap = pymupdf.Pixmap(document, document[0].get_images()[0][0])
+    assert pixmap.samples == capture.tobytes()
+    assert len(download.content) < 2 * len(data)
+
+
 @pytest.mark.parametrize("endpoint", ["to-pdf", "to-docx"])
 def test_demasiados_archivos(client, endpoint):
     files = [(f"{n}.jpg", b"x") for n in range(settings.max_files_per_job + 1)]
