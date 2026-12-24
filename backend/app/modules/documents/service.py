@@ -9,7 +9,7 @@ from fastapi import HTTPException, UploadFile
 
 from app.core.config import settings
 from app.core.jobs import JobRecord, mark_done, mark_failed, mark_processing, start_background
-from app.core.security import UnsafeFileError, check_input, run_tool
+from app.core.security import PASSWORD_PROTECTED, UnsafeFileError, check_input, run_tool
 from app.modules.documents.sheet_layout import fit_columns_to_page
 
 TARGET_BY_SOURCE = {"pdf": "docx", "docx": "pdf", "doc": "pdf", "xlsx": "pdf", "xls": "pdf"}
@@ -85,9 +85,14 @@ def save_upload(file: UploadFile, job: JobRecord) -> Path:
 
 def _convert_pdf_to_docx(source: Path, destination: Path) -> bool:
     """Convierte un PDF a DOCX con pdf2docx. Devuelve True si el resultado es valido."""
+    import pymupdf
     from pdf2docx import Converter
 
     from app.modules.documents.pdf_layout import CONVERT_OPTIONS, apply_patches, polish_docx
+
+    with pymupdf.open(str(source), filetype="pdf") as document:
+        if document.needs_pass:
+            raise UnsafeFileError(PASSWORD_PROTECTED)
 
     apply_patches()
     converter = Converter(str(source))

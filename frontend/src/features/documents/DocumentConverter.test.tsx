@@ -90,6 +90,24 @@ test("muestra un mensaje claro cuando el job falla con invalid_file", async () =
   expect(alert).toHaveTextContent(/documento no es valido/i);
 });
 
+test("avisa que el PDF tiene contrasena cuando el job falla con password_protected", async () => {
+  mockFetch((url) => {
+    if (url.endsWith("/api/v1/documents/convert")) {
+      return { status: 202, body: { job_id: "xyz", status: "queued" } };
+    }
+    return {
+      status: 200,
+      body: { job_id: "xyz", status: "failed", error: "password_protected" },
+    };
+  });
+
+  render(<DocumentConverter pollIntervalMs={10} />);
+  chooseFile("privado.pdf");
+  fireEvent.click(screen.getByRole("button", { name: "Convertir" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(/tiene contraseña/i);
+});
+
 test("al elegir otro archivo desaparece el resultado anterior", async () => {
   mockFetch((url) => {
     if (url.endsWith("/api/v1/documents/convert")) {

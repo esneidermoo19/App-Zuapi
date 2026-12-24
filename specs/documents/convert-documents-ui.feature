@@ -29,6 +29,10 @@ Feature: Pantalla de conversion de PDF a Word
     When el job termina en estado "failed" con el error "invalid_file"
     Then se muestra una alerta que dice "El documento no es valido"
 
+  Scenario: PDF con contrasena
+    When el job termina en estado "failed" con el error "password_protected"
+    Then se muestra una alerta que dice que el archivo tiene contrasena
+
   Scenario: Convertir otro archivo
     Given una conversion terminada
     When elijo otro archivo

@@ -58,6 +58,11 @@ Feature: Convertir documentos entre PDF, Word y Excel
     Then el job termina en estado "failed"
     And el error indica "password_protected"
 
+  Scenario: PDF con contrasena
+    When subo un PDF que pide contrasena al abrirse
+    Then el job termina en estado "failed"
+    And el error indica "password_protected"
+
   Scenario: Bomba de descompresion en un Excel
     When subo un XLSX que se descomprime de forma desmesurada
     Then el job termina en estado "failed"
