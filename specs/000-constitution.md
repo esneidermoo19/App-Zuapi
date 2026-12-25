@@ -20,6 +20,7 @@
 - Aplicaciones instalables: instalador para Windows, APK para Android y acceso desde la pantalla de
   inicio en iPhone y iPad. Son ventanas que abren zuapi.ttr.lat; no convierten nada sin internet.
 - La clave que firma el APK nunca se guarda en el repositorio.
+- Tema claro y tema oscuro, con el amarillo como color de marca en los dos.
 
 ## Principios
 1. Privacidad: los archivos se borran automaticamente; no se registran contenidos ni contrasenas.
