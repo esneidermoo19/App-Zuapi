@@ -1,61 +1,63 @@
-# Constitucion del proyecto
+# Project constitution
 
-## Alcance (v1)
-- Audio: convertir entre mp3, wav, ogg, flac, m4a.
-- Documentos: PDF a DOCX y DOCX a PDF.
-- Imagenes: quitar fondo (salida PNG con transparencia).
+**English** | [Español](000-constitution.es.md)
 
-## Alcance (v2)
-- PDF: unir varios PDF y fotos en un solo PDF; dividir un PDF por paginas o por rangos (salida .zip).
-- Imagenes: fotos a PDF (una foto por pagina); fotos a DOCX con el texto editable reconocido por OCR.
-- PDF: comprimir un PDF para que pese menos, sin perder el texto ni los enlaces.
-- Markdown: convertir XLSX, PDF o DOCX a Markdown (.md).
-- Documentos: convertir Word (DOC, DOCX) y Excel (XLS, XLSX) a PDF.
+## Scope (v1)
+- Audio: convert between mp3, wav, ogg, flac, m4a.
+- Documents: PDF to DOCX and DOCX to PDF.
+- Images: remove the background (PNG output with transparency).
 
-## Alcance (v3)
-- PDF: reordenar, girar y quitar paginas viendo miniaturas (salida PDF).
-- PDF: poner contrasena (AES-256) y quitar la contrasena que el usuario ya conoce.
+## Scope (v2)
+- PDF: merge several PDFs and photos into a single PDF; split a PDF by pages or by ranges (.zip output).
+- Images: photos to PDF (one photo per page); photos to DOCX with the editable text recognized by OCR.
+- PDF: compress a PDF so that it weighs less, without losing the text or the links.
+- Markdown: convert XLSX, PDF or DOCX to Markdown (.md).
+- Documents: convert Word (DOC, DOCX) and Excel (XLS, XLSX) to PDF.
 
-## Alcance (v4)
-- Aplicaciones instalables: instalador para Windows, APK para Android y acceso desde la pantalla de
-  inicio en iPhone y iPad. Son ventanas que abren zuapi.ttr.lat; no convierten nada sin internet.
-- La clave que firma el APK nunca se guarda en el repositorio.
-- Tema claro y tema oscuro, con el amarillo como color de marca en los dos.
+## Scope (v3)
+- PDF: reorder, rotate and remove pages while seeing thumbnails (PDF output).
+- PDF: add a password (AES-256) and remove a password that the user already knows.
 
-## Principios
-1. Privacidad: los archivos se borran automaticamente; no se registran contenidos ni contrasenas.
-2. Asincronia: toda conversion es un job (subir, consultar estado, descargar).
-3. Limites explicitos: tamano maximo y formatos permitidos por modulo.
-4. Errores claros: respuestas con codigo y mensaje legibles.
-5. Un job, un resultado: un job puede recibir varios archivos (unir, fotos a PDF o DOCX),
-   pero siempre produce un unico archivo descargable. El orden de los archivos es el orden de subida.
+## Scope (v4)
+- Installable apps: Windows installer, Android APK and home screen access on iPhone and iPad. They are
+  windows that open zuapi.ttr.lat; they convert nothing without internet.
+- The key that signs the APK is never stored in the repository.
+- Light theme and dark theme, with yellow as the brand color in both.
 
-## Limites de jobs con varios archivos
-- Maximo de archivos por job: `settings.max_files_per_job` (20 por defecto).
-- La suma de los tamanos no supera `settings.max_upload_mb`.
+## Principles
+1. Privacy: files are deleted automatically; neither contents nor passwords are logged.
+2. Asynchrony: every conversion is a job (upload, check status, download).
+3. Explicit limits: maximum size and allowed formats per module.
+4. Clear errors: responses with a readable code and message.
+5. One job, one result: a job can receive several files (merge, photos to PDF or DOCX),
+   but it always produces a single downloadable file. The order of the files is the upload order.
 
-## Seguridad de archivos subidos
-Los archivos subidos nunca se ejecutan: solo los leen ffmpeg, LibreOffice, PyMuPDF, Pillow,
-Tesseract y markitdown. El riesgo real es un archivo preparado para explotar un fallo de esos
-lectores o para agotar recursos. Por eso:
-1. Contenido real: antes de procesar, se comprueba la firma del archivo (magic bytes) contra su
-   extension. Si no coincide, el job falla con `invalid_file` y el archivo no llega al lector.
-2. Bombas: se rechazan con `file_too_complex` las imagenes de mas de `settings.max_image_pixels`
-   pixeles, los DOCX/XLSX cuyo contenido descomprimido supere `settings.max_unpacked_mb` o una
-   relacion de compresion sospechosa, y los PDF de mas de `settings.max_pdf_pages` paginas.
-3. Tiempo maximo: cada herramienta externa tiene `settings.tool_timeout_seconds`; si lo supera
-   se detiene y el job falla con `timeout`.
-4. Concurrencia: como maximo `settings.max_concurrent_jobs` jobs se procesan a la vez; el resto
-   espera en estado `queued`.
-5. Aislamiento: el backend corre sin root, sin capacidades de Linux, con limite de CPU, memoria y
-   procesos, y no se expone a internet (solo nginx, con limite de peticiones y de tamano).
+## Limits for jobs with several files
+- Maximum files per job: `settings.max_files_per_job` (20 by default).
+- The sum of the sizes does not exceed `settings.max_upload_mb`.
 
-## Fuera de alcance (por ahora)
-- Cuentas de usuario y pagos.
-- OCR de PDFs escaneados (el OCR solo aplica a fotos).
-- Averiguar o saltarse contrasenas de PDF que el usuario no conoce.
-- Reconocer letra manuscrita o conservar el diseno (columnas, tablas) en el OCR.
-- Procesamiento por lotes (varias conversiones independientes en un mismo envio).
+## Security of uploaded files
+Uploaded files are never executed: only ffmpeg, LibreOffice, PyMuPDF, Pillow, Tesseract and markitdown
+read them. The real risk is a file crafted to exploit a flaw in those readers or to exhaust resources.
+That is why:
+1. Real content: before processing, the file signature (magic bytes) is checked against its
+   extension. If they do not match, the job fails with `invalid_file` and the file never reaches the reader.
+2. Bombs: these are rejected with `file_too_complex`: images with more than `settings.max_image_pixels`
+   pixels, DOCX/XLSX files whose unpacked content exceeds `settings.max_unpacked_mb` or has a suspicious
+   compression ratio, and PDFs with more than `settings.max_pdf_pages` pages.
+3. Maximum time: each external tool has `settings.tool_timeout_seconds`; if it goes over, it is
+   stopped and the job fails with `timeout`.
+4. Concurrency: at most `settings.max_concurrent_jobs` jobs are processed at a time; the rest
+   wait in the `queued` status.
+5. Isolation: the backend runs without root, without Linux capabilities, with CPU, memory and
+   process limits, and is not exposed to the internet (only nginx is, with request and size limits).
 
-## Estados de un job
+## Out of scope (for now)
+- User accounts and payments.
+- OCR of scanned PDFs (OCR only applies to photos).
+- Finding out or bypassing PDF passwords that the user does not know.
+- Recognizing handwriting or preserving the layout (columns, tables) in the OCR.
+- Batch processing (several independent conversions in a single upload).
+
+## Job statuses
 queued, processing, done, failed

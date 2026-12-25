@@ -1,45 +1,48 @@
 # AGENTS.md
 
-Reglas para agentes de IA (OpenCode) que trabajan en este repo.
+**English** | [Español](AGENTS.es.md)
 
-## Metodo: Spec-Driven Development
-- Nunca implementes algo sin spec previa en `specs/`.
-- Si la spec es ambigua, pregunta o propon el cambio en la spec primero.
-- El contrato HTTP vive en `specs/openapi.yaml`. El codigo se ajusta al contrato, no al reves.
-- Cada escenario Gherkin de `specs/<modulo>/*.feature` debe tener al menos un test.
-- No modifiques los tests ni el contrato para que pasen; si hay un error en ellos, avisa.
+Rules for AI agents (OpenCode) working in this repo.
+
+## Method: Spec-Driven Development
+- Never implement anything without a prior spec in `specs/`.
+- If the spec is ambiguous, ask, or propose the change in the spec first.
+- The HTTP contract lives in `specs/openapi.yaml`. The code follows the contract, not the other way around.
+- Each Gherkin scenario in `specs/<module>/*.feature` must have at least one test.
+- Do not modify the tests or the contract to make them pass; if they contain a mistake, say so.
 
 ## Stack
 - Backend: Python 3.12, FastAPI, pytest, ruff.
 - Frontend: React 18, Vite, TypeScript, Vitest.
-- Binarios externos: ffmpeg (audio), LibreOffice headless (Word y Excel a PDF), Tesseract OCR spa+eng (fotos a Word).
-- Librerias: pdf2docx (PDF a Word), rembg (quitar fondo), PyMuPDF (unir, dividir, organizar, comprimir y proteger PDF, fotos a PDF), pdf.js (miniaturas en el navegador), python-docx (fotos a Word), markitdown (a Markdown).
+- External binaries: ffmpeg (audio), headless LibreOffice (Word and Excel to PDF), Tesseract OCR spa+eng (photos to Word).
+- Libraries: pdf2docx (PDF to Word), rembg (remove background), PyMuPDF (merge, split, organize, compress and protect PDF, photos to PDF), pdf.js (thumbnails in the browser), python-docx (photos to Word), markitdown (to Markdown).
 
-## Estructura del backend
-- `backend/app/main.py`: crea la app y registra routers en /api/v1.
-- `backend/app/core/`: `config.py`, `jobs.py` (estado y respuesta de los jobs), `uploads.py` (subidas y jobs con varios archivos), `security.py` (firma, limites y tiempo maximo).
-- `backend/app/modules/<modulo>/`: `router.py` (HTTP) y `service.py` (logica). Un modulo puede tener archivos de apoyo, como `pdf/compressor.py`, `pdf/protection.py` o `documents/pdf_layout.py`.
-- La logica de conversion va en `service.py` o en sus archivos de apoyo, nunca en el router.
+## Backend structure
+- `backend/app/main.py`: creates the app and registers routers under /api/v1.
+- `backend/app/core/`: `config.py`, `jobs.py` (job status and response), `uploads.py` (uploads and multi-file jobs), `security.py` (signature, limits and maximum time).
+- `backend/app/modules/<module>/`: `router.py` (HTTP) and `service.py` (logic). A module can have helper files, such as `pdf/compressor.py`, `pdf/protection.py` or `documents/pdf_layout.py`.
+- Conversion logic goes in `service.py` or its helper files, never in the router.
 
-## Estructura del frontend y las aplicaciones
-- `frontend/src/features/<modulo>/`: un componente por herramienta, con su test al lado. El selector esta en `frontend/src/App.tsx`.
-- `frontend/src/theme/`: tema claro y oscuro. El amarillo es el color de marca y debe funcionar en los dos.
-- `frontend/nginx/default.conf`: si agregas una ruta de conversion, incluyela en la expresion de subidas; si no, nginx rechaza los archivos de mas de 1 MB.
-- `apps/`: ventanas de Windows y Android que abren la web. Solo se regeneran si cambia algo ahi.
+## Frontend and app structure
+- `frontend/src/features/<module>/`: one component per tool, with its test next to it. The picker is in `frontend/src/App.tsx`.
+- `frontend/src/theme/`: light and dark themes. Yellow is the brand color and must work in both.
+- `frontend/nginx/default.conf`: if you add a conversion route, include it in the uploads expression; otherwise nginx rejects files over 1 MB.
+- `apps/`: Windows and Android windows that open the website. They are only rebuilt if something changes there.
 
-## Reglas de codigo
-- Todo archivo subido se valida (extension, tipo y tamano maximo) antes de procesarse.
-- El limite de tamano se lee de `settings.max_upload_mb` en cada peticion.
-- Los errores HTTP usan `detail={"code": "...", "message": "..."}`.
-- Los archivos temporales se guardan en `settings.storage_dir` y se borran tras `file_ttl_minutes`.
-- Nunca construyas comandos de shell con nombres de archivo del usuario; pasa siempre una lista de argumentos.
-- Pasa todo archivo por `check_input` antes de abrirlo y ejecuta los programas externos con `run_tool` (`core/security.py`).
-- Sin secretos en el repo. Configuracion por variables de entorno.
-- Antes de instalar una libreria nueva, verifica que existe y es la correcta.
+## Code rules
+- Every uploaded file is validated (extension, type and maximum size) before it is processed.
+- The size limit is read from `settings.max_upload_mb` on each request.
+- HTTP errors use `detail={"code": "...", "message": "..."}`.
+- Temporary files are stored in `settings.storage_dir` and deleted after `file_ttl_minutes`.
+- Never build shell commands with the user's file names; always pass a list of arguments.
+- Run every file through `check_input` before opening it, and run external programs with `run_tool` (`core/security.py`).
+- No secrets in the repo. Configuration through environment variables.
+- Before installing a new library, check that it exists and is the right one.
 
-## Antes de terminar cualquier tarea
+## Before finishing any task
 cd backend && ruff check . && python -m pytest
 cd frontend && npm run lint && npm test && npm run build
 
-## Cambios solo de documentacion
-Agrega `[skip ci]` al mensaje del commit y al titulo del pull request para no correr el CI ni desplegar.
+## Documentation
+- `README`, `AGENTS` and `specs/000-constitution` exist in English (`.md`) and Spanish (`.es.md`) with the same content. If you change one, change the other in the same commit.
+- For documentation-only changes, add `[skip ci]` to the commit message and to the pull request title so that the CI does not run and nothing is deployed.
