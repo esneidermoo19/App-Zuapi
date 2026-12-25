@@ -31,7 +31,7 @@ Feature: Pantalla principal con selector de herramientas
   Scenario: Navegar el selector con el teclado
     Given el foco esta en "Convertir audio"
     When pulso la flecha hacia abajo
-    Then queda seleccionada "PDF y Word" y recibe el foco
+    Then queda seleccionada "PDF a Word" y recibe el foco
 
   Scenario: En el celular la herramienta elegida queda de primera
     Given estoy en un celular y el selector se muestra como carrusel horizontal

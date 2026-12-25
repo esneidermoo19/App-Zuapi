@@ -1,61 +1,95 @@
-# App-Zuapi
+# Zuapi
 
-Conversor de archivos con API asincrona y frontend React. Subes un archivo, se procesa en segundo plano como un *job* y descargas el resultado.
+Conversor de archivos gratis y sin registro: **[zuapi.ttr.lat](https://zuapi.ttr.lat)**
 
-## Funcionalidades (v1)
+Subes un archivo, se procesa en segundo plano como un *job* y descargas el resultado. Funciona en el
+navegador, con tema claro y oscuro, y también se instala en Windows, Android y iPhone.
 
-| Modulo      | Entrada                    | Salida                    | Herramienta           |
-| ----------- | -------------------------- | ------------------------- | --------------------- |
-| Audio       | mp3, wav, ogg, flac, m4a   | mp3, wav, ogg, flac, m4a  | ffmpeg                |
-| PDF a Word  | PDF                        | DOCX                      | pdf2docx              |
-| Word y Excel a PDF | doc, docx, xls, xlsx | PDF                      | LibreOffice           |
-| Imagenes    | jpg, jpeg, png, webp       | PNG con transparencia     | rembg                 |
-| PDF: unir   | pdf, jpg, jpeg, png, webp (2 a 20) | Un solo PDF       | PyMuPDF               |
-| PDF: dividir | pdf (+ rangos opcionales) | ZIP con un PDF por rango o pagina | PyMuPDF    |
-| PDF: organizar | pdf            | PDF con las paginas reordenadas, giradas o quitadas | PyMuPDF (miniaturas: pdf.js) |
-| PDF: comprimir | pdf (+ nivel: low, medium, high) | PDF mas liviano | PyMuPDF     |
-| PDF: proteger | pdf + contrasena           | PDF con o sin contrasena (AES-256) | PyMuPDF  |
-| Fotos a PDF | jpg, jpeg, png, webp (1 a 20) | PDF, una foto por pagina | PyMuPDF          |
-| Fotos a Word | jpg, jpeg, png, webp (1 a 20) | DOCX con el texto (OCR) | Tesseract (spa, eng) |
-| Markdown    | xlsx, pdf, docx            | .md (tablas por hoja en Excel) | markitdown       |
+## Contenido
+
+- [Herramientas](#herramientas)
+- [Stack](#stack)
+- [Estructura](#estructura)
+- [Puesta en marcha](#puesta-en-marcha)
+- [API](#api)
+- [Configuración](#configuración)
+- [Tests](#tests)
+- [Docker](#docker)
+- [Seguridad](#seguridad)
+- [CI y despliegue](#ci-y-despliegue)
+- [Aplicaciones instalables](#aplicaciones-instalables)
+- [Método de trabajo](#método-de-trabajo)
+
+## Herramientas
+
+Cada herramienta tiene su propio enlace, por ejemplo `https://zuapi.ttr.lat/#comprimir`.
+
+| Herramienta | Enlace | Entrada | Salida | Hecho con |
+| --- | --- | --- | --- | --- |
+| Convertir audio | `#audio` | mp3, wav, ogg, flac, m4a | mp3, wav, ogg, flac, m4a | ffmpeg |
+| PDF a Word | `#documentos` | pdf | docx | pdf2docx |
+| Word y Excel a PDF | `#a-pdf` | doc, docx, xls, xlsx | pdf | LibreOffice |
+| Quitar fondo | `#fondo` | jpg, jpeg, png, webp | png con transparencia | rembg (u2netp) |
+| Unir PDF | `#pdf` | de 2 a 20 pdf, jpg, jpeg, png o webp | un solo pdf | PyMuPDF |
+| Dividir PDF | `#pdf` | pdf y rangos opcionales | zip con un pdf por rango o por página | PyMuPDF |
+| Organizar páginas | `#organizar` | pdf | pdf con las páginas reordenadas, giradas o quitadas | PyMuPDF y pdf.js (miniaturas) |
+| Comprimir PDF | `#comprimir` | pdf y nivel (low, medium, high) | pdf más liviano | PyMuPDF |
+| Proteger PDF | `#proteger` | pdf y contraseña | pdf con contraseña (AES-256) o sin ella | PyMuPDF |
+| Fotos a PDF | `#fotos` | de 1 a 20 jpg, jpeg, png o webp | pdf, una foto por página | PyMuPDF |
+| Fotos a Word | `#fotos` | de 1 a 20 jpg, jpeg, png o webp | docx con el texto reconocido (OCR) | Tesseract |
+| Pasar a Markdown | `#markdown` | xlsx, pdf, docx | md (una tabla por hoja en Excel) | markitdown |
+
+El límite por defecto es de 50 MB por envío, sumando todos los archivos.
 
 ## Stack
 
-- **Backend**: Python 3.12, FastAPI, pytest, ruff.
-- **Frontend**: React 18, Vite, TypeScript, Vitest.
-- **Binarios externos**: ffmpeg (audio), LibreOffice headless (Word y Excel a PDF), Tesseract OCR (fotos a Word).
+- **Backend**: Python 3.12, FastAPI, pytest y ruff.
+- **Frontend**: React 18, TypeScript, Vite y Vitest.
+- **Programas externos**: ffmpeg, LibreOffice (Writer y Calc) y Tesseract OCR (español e inglés).
+- **Producción**: Docker Compose en Coolify, con nginx delante de la API.
+- **Aplicaciones**: Go y WebView2 en Windows, Java y WebView en Android.
 
 ## Estructura
 
 ```
-specs/                 Especificaciones (constitucion, Gherkin, OpenAPI)
-backend/app/main.py    Crea la app y registra routers en /api/v1
-backend/app/core/      Configuracion y utilidades compartidas (jobs)
-backend/app/modules/   router.py, service.py y schemas.py por modulo
-frontend/src/          Componentes y features (audio, documents, images)
+specs/                    Constitución, escenarios Gherkin y contrato OpenAPI
+backend/
+  app/main.py             Crea la app y registra los routers en /api/v1
+  app/core/               Configuración, jobs, subidas y comprobaciones de seguridad
+  app/modules/            audio, documents, images, markdown y pdf (router.py y service.py)
+  tests/                  Tests de la API y de cada conversión
+frontend/
+  src/features/           Una carpeta por módulo, más la sección de descargas
+  src/components/         Piezas compartidas (zona de carga, lista de archivos, iconos)
+  src/hooks/              Seguimiento de un job y mensajes de error
+  src/theme/              Tema claro y oscuro
+  public/descargas/       Instalador de Windows y APK de Android publicados
+  nginx/                  Servidor web, límites por IP y cabeceras de seguridad
+apps/                     Código de las aplicaciones de Windows y Android
+.github/workflows/        CI, imagen de CI, despliegue y prueba de las aplicaciones
 ```
 
-## Requisitos previos
+## Puesta en marcha
 
-- Python 3.12
-- Node.js 20
-- ffmpeg (en el `PATH`)
-- LibreOffice con Writer y Calc (para Word y Excel a PDF; `soffice` en el `PATH`)
-- Tesseract OCR con el idioma espanol (para fotos a Word; `tesseract` en el `PATH`). En Debian/Ubuntu: `apt install tesseract-ocr tesseract-ocr-spa`
+Necesitas Python 3.12, Node.js 20 y estos programas en el `PATH`. En Debian o Ubuntu:
 
-## Backend
+```bash
+sudo apt install ffmpeg libreoffice-writer libreoffice-calc tesseract-ocr tesseract-ocr-spa
+```
+
+Si falta alguno, la app arranca igual y solo fallan las herramientas que lo usan.
+
+**Backend**, en `http://localhost:8000` (documentación interactiva en `/docs`):
 
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate        # Linux/macOS: source .venv/bin/activate
+source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-El API queda en `http://localhost:8000`. Documentacion interactiva en `/docs` y `/openapi.json`.
-
-## Frontend
+**Frontend**, en `http://localhost:5173` (envía `/api` a `localhost:8000`):
 
 ```bash
 cd frontend
@@ -63,131 +97,184 @@ npm install
 npm run dev
 ```
 
-El frontend corre en `http://localhost:5173` y hace proxy de `/api` hacia `localhost:8000`.
+Si el backend está en otra dirección, indícala con la variable `VITE_API_TARGET`.
 
-## Endpoints
+## API
 
-| Metodo | Ruta                              | Descripcion                                   |
-| ------ | --------------------------------- | --------------------------------------------- |
-| GET    | `/api/v1/health`                  | Estado del servicio                           |
-| POST   | `/api/v1/audio/convert`           | Convierte audio (multipart: `file`, `target_format`) |
-| POST   | `/api/v1/documents/convert`       | PDF a DOCX, o DOC/DOCX/XLS/XLSX a PDF (multipart: `file`) |
-| POST   | `/api/v1/images/remove-background`| Quita el fondo de una imagen (multipart: `file`) |
-| POST   | `/api/v1/images/to-pdf`           | Fotos a PDF (multipart: `files` repetido) |
-| POST   | `/api/v1/images/to-docx`          | Texto de fotos a DOCX con OCR (multipart: `files`, `language` opcional: spa, eng, spa+eng) |
-| POST   | `/api/v1/markdown/convert`        | XLSX, PDF o DOCX a Markdown (multipart: `file`) |
-| POST   | `/api/v1/pdf/merge`               | Une PDF y fotos en orden (multipart: `files` repetido) |
-| POST   | `/api/v1/pdf/split`               | Divide un PDF (multipart: `file`, `ranges` opcional, ej. `1-3,5`) |
-| POST   | `/api/v1/pdf/organize`            | Reordena, gira y quita paginas (multipart: `file`, `pages`, ej. `3,1:90,2`) |
-| POST   | `/api/v1/pdf/compress`            | Comprime un PDF (multipart: `file`, `level` opcional: low, medium, high) |
-| POST   | `/api/v1/pdf/protect`             | Pone contrasena a un PDF (multipart: `file`, `password`) |
-| POST   | `/api/v1/pdf/unlock`              | Quita la contrasena de un PDF (multipart: `file`, `password` actual) |
-| GET    | `/api/v1/jobs/{job_id}`           | Estado de un job                              |
-| GET    | `/api/v1/jobs/{job_id}/download`  | Descarga el resultado                         |
+El contrato completo está en [`specs/openapi.yaml`](specs/openapi.yaml). Todas las rutas empiezan por
+`/api/v1` y las de conversión reciben `multipart/form-data`.
+
+| Método | Ruta | Campos | Descripción |
+| --- | --- | --- | --- |
+| GET | `/health` | | Estado del servicio |
+| POST | `/audio/convert` | `file`, `target_format` | Convierte audio |
+| POST | `/documents/convert` | `file` | PDF a DOCX, o DOC, DOCX, XLS y XLSX a PDF |
+| POST | `/images/remove-background` | `file` | Quita el fondo de una imagen |
+| POST | `/images/to-pdf` | `files` (repetido) | Junta fotos en un PDF |
+| POST | `/images/to-docx` | `files` (repetido), `language` opcional: `spa`, `eng` o `spa+eng` (defecto) | Pasa el texto de las fotos a DOCX |
+| POST | `/markdown/convert` | `file` | XLSX, PDF o DOCX a Markdown |
+| POST | `/pdf/merge` | `files` (repetido) | Une PDF y fotos en el orden de subida |
+| POST | `/pdf/split` | `file`, `ranges` opcional, ej. `1-3,5` | Divide un PDF |
+| POST | `/pdf/organize` | `file`, `pages`, ej. `3,1:90,2` | Reordena, gira y quita páginas |
+| POST | `/pdf/compress` | `file`, `level` opcional: `low`, `medium` (defecto) o `high` | Comprime un PDF |
+| POST | `/pdf/protect` | `file`, `password` (1 a 40 caracteres) | Pone contraseña a un PDF |
+| POST | `/pdf/unlock` | `file`, `password` actual | Quita la contraseña de un PDF |
+| GET | `/jobs/{job_id}` | | Estado de un job |
+| GET | `/jobs/{job_id}/download` | | Descarga el resultado |
 
 ### Flujo de un job
 
-1. `POST` a `/convert` (o `/remove-background`) devuelve `202` con `{ "job_id", "status": "queued" }`.
-2. Se consulta `GET /api/v1/jobs/{job_id}` hasta que el estado sea `done` o `failed`.
-3. Si es `done`, se descarga en `GET /api/v1/jobs/{job_id}/download`.
+1. Cualquier `POST` de conversión devuelve `202` con `job_id` y `status: "queued"`.
+2. Consulta `GET /jobs/{job_id}` hasta que el estado sea `done` o `failed`.
+3. Con `done`, descarga el archivo desde `download_url`. La respuesta incluye `result_size` en bytes.
+   Con `failed`, el campo `error` trae el código del fallo.
 
-Estados: `queued` → `processing` → `done` | `failed`.
+Los jobs viven en la memoria del backend: si se reinicia, los que estaban en curso se pierden.
+
+```bash
+curl -F "file=@informe.pdf" -F "level=high" http://localhost:8000/api/v1/pdf/compress
+curl http://localhost:8000/api/v1/jobs/JOB_ID
+curl -OJ http://localhost:8000/api/v1/jobs/JOB_ID/download
+```
 
 ### Errores
 
-Los errores HTTP usan `detail={"code", "message"}`. Codigos habituales:
+Los errores HTTP usan `{"detail": {"code", "message"}}`:
 
-- `unsupported_format` (422): formato de entrada/salida no soportado.
-- `file_too_large` (413): el archivo supera `max_upload_mb`.
-- `invalid_file` (job `failed`): el archivo no es valido o no se pudo procesar.
-- `password_protected` (job `failed`): el archivo (PDF, Word o Excel) pide contrasena para abrirse.
-- `job_not_found` (404), `job_not_ready` (409).
+| Estado | Códigos |
+| --- | --- |
+| 404 | `job_not_found` |
+| 409 | `job_not_ready` |
+| 413 | `file_too_large` |
+| 422 | `unsupported_format`, `unsupported_language`, `unsupported_level`, `invalid_ranges`, `invalid_pages`, `invalid_password`, `not_enough_files`, `too_many_files` |
+| 429 | `rate_limited` (lo responde nginx) |
 
-## Configuracion
+Un job en `failed` puede traer:
 
-Variables de entorno (ver `backend/app/core/config.py`):
+| Código | Significado |
+| --- | --- |
+| `invalid_file` | El archivo está dañado o no corresponde a su extensión |
+| `file_too_complex` | Supera los límites de píxeles, páginas o tamaño descomprimido |
+| `timeout` | La herramienta tardó más de lo permitido |
+| `password_protected` | Un DOCX o XLSX cifrado, o un PDF que se intenta comprimir, pide contraseña |
+| `page_out_of_range` | Se pidió una página que el PDF no tiene |
+| `no_text_found` | No se encontró texto en las fotos o en el documento |
+| `pdf_protected` | Se quiso poner contraseña a un PDF que ya tiene |
+| `not_protected` | Se quiso quitar la contraseña a un PDF que no tiene |
+| `wrong_password` | La contraseña indicada no es la del PDF |
+| `ocr_failed`, `conversion_error` | Falló el OCR o la conversión de audio |
+| `ffmpeg_unavailable`, `libreoffice_unavailable`, `tesseract_unavailable` | Falta ese programa en el servidor |
 
-| Variable          | Defecto                  | Descripcion                              |
-| ----------------- | ------------------------ | ---------------------------------------- |
-| `STORAGE_DIR`     | `storage`                | Carpeta de archivos temporales           |
-| `MAX_UPLOAD_MB`   | `50`                     | Tamano maximo de subida en MB            |
-| `FILE_TTL_MINUTES`| `30`                     | Minutos antes de borrar un job y su archivo |
-| `CORS_ORIGINS`    | `http://localhost:5173`  | Origenes permitidos (JSON)               |
+## Configuración
+
+Variables de entorno del backend ([`backend/app/core/config.py`](backend/app/core/config.py)). También se
+leen de un archivo `.env`:
+
+| Variable | Defecto | Descripción |
+| --- | --- | --- |
+| `STORAGE_DIR` | `storage` | Carpeta de archivos temporales |
+| `MAX_UPLOAD_MB` | `50` | Tamaño máximo de un envío, en MB |
+| `MAX_FILES_PER_JOB` | `20` | Archivos como máximo en un job |
+| `FILE_TTL_MINUTES` | `30` | Minutos que se conservan un job y sus archivos |
+| `CORS_ORIGINS` | `["http://localhost:5173"]` | Orígenes permitidos (lista JSON) |
+| `MAX_CONCURRENT_JOBS` | `2` | Conversiones a la vez; el resto espera en `queued` |
+| `TOOL_TIMEOUT_SECONDS` | `180` | Tiempo máximo de cada programa externo |
+| `MAX_IMAGE_PIXELS` | `50000000` | Píxeles como máximo en una imagen |
+| `MAX_UNPACKED_MB` | `200` | Tamaño descomprimido máximo de un DOCX o XLSX |
+| `MAX_COMPRESSION_RATIO` | `100` | Relación de compresión máxima de un DOCX o XLSX |
+| `MAX_PDF_PAGES` | `1000` | Páginas como máximo en un PDF |
+
+`docker-compose.yml` solo pasa al contenedor `MAX_UPLOAD_MB`, `FILE_TTL_MINUTES` y `CORS_ORIGINS`; para
+cambiar otra en producción hay que añadirla ahí. También acepta `BACKEND_CPUS` (`2`) y `BACKEND_MEMORY`
+(`2g`). Si subes `MAX_UPLOAD_MB`, sube también `client_max_body_size` en `frontend/nginx/default.conf`.
 
 ## Tests
 
-Backend:
-
 ```bash
 cd backend
-ruff check .
-python -m pytest
+pip install -r requirements-dev.txt
+ruff check . && python -m pytest
 ```
-
-Frontend:
 
 ```bash
 cd frontend
 npm run lint && npm test && npm run build
 ```
 
-Los tests de conversion usan los binarios reales (ffmpeg, LibreOffice, rembg) y se omiten si no estan instalados.
+Los tests de conversión usan los programas reales. Los que necesitan ffmpeg, LibreOffice,
+Tesseract o rembg se omiten si no están instalados.
 
 ## Docker
 
-`docker-compose.yml` es el de produccion (Coolify): no publica puertos; el dominio se asigna
-solo al servicio `frontend` (puerto 8080) y el backend queda en la red interna.
+`docker-compose.yml` es el de producción: no publica puertos. El dominio se asigna solo al servicio
+`frontend` (puerto 8080) y el backend queda en la red interna.
 
-Para probar en local:
+Para probarlo en local, en `http://localhost:8080`:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 ```
 
-- App: `http://localhost:8080` (nginx sirve el build y hace de proxy de `/api` al backend).
-- nginx aplica limite de peticiones por IP, tamano maximo de subida (55 MB) y cabeceras de seguridad
-  (`frontend/nginx/`). `/docs` del backend no se expone.
-
-El modelo de rembg (u2netp) se descarga al construir la imagen del backend.
+nginx sirve la web y hace de proxy de `/api`. La ruta `/docs` del backend no se expone. El modelo de
+rembg se descarga al construir la imagen, no en la primera petición.
 
 ## Seguridad
 
-Los archivos subidos nunca se ejecutan, solo se leen. Las medidas (detalle en `specs/000-constitution.md`):
+Los archivos subidos nunca se ejecutan, solo se leen. El detalle está en la
+[constitución](specs/000-constitution.md):
 
-- Firma real del archivo (magic bytes) contra su extension antes de procesar; un `.png` que en realidad
-  es un ejecutable falla con `invalid_file` sin llegar a ningun lector.
-- Limites contra bombas: pixeles de imagen, tamano descomprimido de DOCX/XLSX y paginas de PDF
-  (`file_too_complex`).
-- Tiempo maximo por herramienta externa (`timeout`) y como maximo 2 conversiones a la vez.
-- Contenedor sin root, sin capacidades, con limite de CPU, memoria y procesos; el backend no se expone.
-- nginx con limite de peticiones por IP y de tamano de subida; los archivos se borran a los 30 minutos.
+- **Contenido real**: la firma del archivo se compara con su extensión antes de procesarlo.
+- **Bombas**: hay límites de píxeles, de páginas y de tamaño descomprimido.
+- **Recursos**: tiempo máximo por programa externo y como máximo 2 conversiones a la vez.
+- **Aislamiento**: el backend corre sin root ni capacidades de Linux, con límite de CPU, memoria y
+  procesos, y no se expone a internet.
+- **nginx**: 10 conversiones por minuto y por IP (con un margen de 5 seguidas), 55 MB por subida y
+  cabeceras de seguridad con CSP.
+- **Privacidad**: los archivos caducan a los 30 minutos y se borran al crearse el siguiente job. No se
+  registran contenidos ni contraseñas.
 
-## Despliegue automatico
+## CI y despliegue
 
-Coolify despliega la rama `main`. Cada push a `main` (por ejemplo, al fusionar un PR) corre el CI y,
-si pasa, el workflow `Deploy` (`.github/workflows/deploy.yml`) pide a Coolify un nuevo despliegue.
-Si el CI falla, no se despliega. Tambien se puede lanzar a mano desde la pestana Actions.
+| Workflow | Cuándo corre | Qué hace |
+| --- | --- | --- |
+| `CI` | Pull requests y push a `main` | Lint, tests y build de backend y frontend |
+| `CI Image` | Cambios en las dependencias del backend o en `backend/ci.Dockerfile` | Publica la imagen que usa el CI |
+| `Deploy` | Cuando el CI pasa en `main`, o a mano | Pide a Coolify un nuevo despliegue |
+| `Apps` | Pull requests que tocan las aplicaciones o los instaladores, o a mano | Instala y abre la app en Windows y en un emulador de Android |
 
-Configuracion en GitHub, en Settings > Secrets and variables > Actions:
+`Deploy` necesita estos valores en Settings > Secrets and variables > Actions. Si falta alguno, se
+detiene en "Verificar configuracion" y hay que desplegar desde el panel de Coolify:
 
-- Variable `COOLIFY_URL`: URL del panel de Coolify.
-- Variable `COOLIFY_APP_UUID`: UUID de la aplicacion `zuapi` en Coolify.
-- Secreto `COOLIFY_TOKEN`: token de API de Coolify (Keys & Tokens > API tokens) con permiso `deploy`.
+- Variable `COOLIFY_URL`: dirección del panel de Coolify.
+- Variable `COOLIFY_APP_UUID`: UUID de la aplicación en Coolify.
+- Secreto `COOLIFY_TOKEN`: token de API de Coolify con permiso `deploy`.
+
+Para un cambio que no toca código, como la documentación, añade `[skip ci]` al mensaje del commit y al
+título del pull request. Así no corre el CI y, sin CI, tampoco se despliega.
 
 ## Aplicaciones instalables
 
-La seccion "Descarga Zuapi" de la web ofrece los archivos de `frontend/public/descargas/`:
+La sección "Descarga Zuapi" de la web ofrece:
 
-- `Zuapi-Setup.exe` (`apps/windows/`): ventana WebView2 escrita en Go con instalador NSIS.
-- `Zuapi.apk` (`apps/android/`): WebView nativo de Android, sin dependencias.
-- iPhone, iPad, Mac y Linux: se instala desde el navegador con `manifest.webmanifest`.
+| Plataforma | Cómo se instala | Código |
+| --- | --- | --- |
+| Windows 10 u 11 | `Zuapi-Setup.exe`, sin permisos de administrador | `apps/windows/` (Go, WebView2, NSIS) |
+| Android 8 o posterior | `Zuapi.apk` | `apps/android/` (Java, WebView) |
+| iPhone y iPad | Safari > Compartir > Añadir a pantalla de inicio | `frontend/public/manifest.webmanifest` |
+| Mac y Linux | "Instalar Zuapi" en el menú de Chrome o Edge | `frontend/public/manifest.webmanifest` |
 
-Todas abren `https://zuapi.ttr.lat`, asi que los cambios de la web llegan sin publicar otra version.
-Solo hay que regenerarlas si cambia algo en `apps/`: ejecuta `apps/windows/build.sh` o
-`apps/android/build.sh` y sube el archivo nuevo (en Android, sube tambien `versionCode`).
-El APK se firma siempre con la misma clave, que se guarda fuera del repositorio.
-El workflow `Apps` instala y abre los dos archivos en Windows y en un emulador de Android.
+Todas abren `https://zuapi.ttr.lat`: necesitan internet y reciben los cambios de la web sin publicar
+otra versión. Solo hay que regenerarlas si cambia algo en `apps/`:
 
-## Metodo de trabajo
+- **Windows**: ejecuta `apps/windows/build.sh` (Go, NSIS y Python con Pillow). El instalador no está
+  firmado, así que Windows puede mostrar un aviso al abrirlo.
+- **Android**: sube `versionCode` y ejecuta `apps/android/build.sh` con `ZUAPI_KEYSTORE` y
+  `ZUAPI_KEYSTORE_PASSWORD`. El APK se firma siempre con la misma clave, que nunca va en el repositorio.
 
-Spec-driven: nada se implementa sin spec previa en `specs/`. El contrato HTTP vive en `specs/openapi.yaml` y cada escenario Gherkin de `specs/<modulo>/*.feature` tiene al menos un test.
+Los dos scripts dejan el archivo nuevo en `frontend/public/descargas/`.
+
+## Método de trabajo
+
+Spec-driven: nada se implementa sin una spec previa en `specs/`. El contrato HTTP vive en
+`specs/openapi.yaml` y cada escenario Gherkin de `specs/<modulo>/*.feature` tiene al menos un test. Las
+reglas para agentes de IA están en [`AGENTS.md`](AGENTS.md).
