@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     storage_dir: str = "storage"
     max_upload_mb: int = 50
     max_files_per_job: int = 20
-    # Seguridad (specs/000-constitution.md, "Seguridad de archivos subidos").
+    # Seguridad (specs/000-constitution.es.md, "Seguridad de archivos subidos").
     max_concurrent_jobs: int = 2
     tool_timeout_seconds: int = 180
     max_image_pixels: int = 50_000_000

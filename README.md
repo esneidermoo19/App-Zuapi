@@ -1,85 +1,88 @@
 # Zuapi
 
-Conversor de archivos gratis y sin registro: **[zuapi.ttr.lat](https://zuapi.ttr.lat)**
+**English** | [Español](README.es.md)
 
-Subes un archivo, se procesa en segundo plano como un *job* y descargas el resultado. Funciona en el
-navegador, con tema claro y oscuro, y también se instala en Windows, Android y iPhone.
+Free file converter, no sign-up: **[zuapi.ttr.lat](https://zuapi.ttr.lat)**
 
-## Contenido
+You upload a file, it is processed in the background as a *job*, and you download the result. It works in
+the browser, with light and dark themes, and can also be installed on Windows, Android and iPhone. The
+interface is in Spanish.
 
-- [Herramientas](#herramientas)
+## Contents
+
+- [Tools](#tools)
 - [Stack](#stack)
-- [Estructura](#estructura)
-- [Puesta en marcha](#puesta-en-marcha)
+- [Structure](#structure)
+- [Getting started](#getting-started)
 - [API](#api)
-- [Configuración](#configuración)
+- [Configuration](#configuration)
 - [Tests](#tests)
 - [Docker](#docker)
-- [Seguridad](#seguridad)
-- [CI y despliegue](#ci-y-despliegue)
-- [Aplicaciones instalables](#aplicaciones-instalables)
-- [Método de trabajo](#método-de-trabajo)
+- [Security](#security)
+- [CI and deployment](#ci-and-deployment)
+- [Installable apps](#installable-apps)
+- [Way of working](#way-of-working)
 
-## Herramientas
+## Tools
 
-Cada herramienta tiene su propio enlace, por ejemplo `https://zuapi.ttr.lat/#comprimir`.
+Each tool has its own link, for example `https://zuapi.ttr.lat/#comprimir`.
 
-| Herramienta | Enlace | Entrada | Salida | Hecho con |
+| Tool | Link | Input | Output | Built with |
 | --- | --- | --- | --- | --- |
-| Convertir audio | `#audio` | mp3, wav, ogg, flac, m4a | mp3, wav, ogg, flac, m4a | ffmpeg |
-| PDF a Word | `#documentos` | pdf | docx | pdf2docx |
-| Word y Excel a PDF | `#a-pdf` | doc, docx, xls, xlsx | pdf | LibreOffice |
-| Quitar fondo | `#fondo` | jpg, jpeg, png, webp | png con transparencia | rembg (u2netp) |
-| Unir PDF | `#pdf` | de 2 a 20 pdf, jpg, jpeg, png o webp | un solo pdf | PyMuPDF |
-| Dividir PDF | `#pdf` | pdf y rangos opcionales | zip con un pdf por rango o por página | PyMuPDF |
-| Organizar páginas | `#organizar` | pdf | pdf con las páginas reordenadas, giradas o quitadas | PyMuPDF y pdf.js (miniaturas) |
-| Comprimir PDF | `#comprimir` | pdf y nivel (low, medium, high) | pdf más liviano | PyMuPDF |
-| Proteger PDF | `#proteger` | pdf y contraseña | pdf con contraseña (AES-256) o sin ella | PyMuPDF |
-| Fotos a PDF | `#fotos` | de 1 a 20 jpg, jpeg, png o webp | pdf, una foto por página | PyMuPDF |
-| Fotos a Word | `#fotos` | de 1 a 20 jpg, jpeg, png o webp | docx con el texto reconocido (OCR) | Tesseract |
-| Pasar a Markdown | `#markdown` | xlsx, pdf, docx | md (una tabla por hoja en Excel) | markitdown |
+| Convert audio | `#audio` | mp3, wav, ogg, flac, m4a | mp3, wav, ogg, flac, m4a | ffmpeg |
+| PDF to Word | `#documentos` | pdf | docx | pdf2docx |
+| Word and Excel to PDF | `#a-pdf` | doc, docx, xls, xlsx | pdf | LibreOffice |
+| Remove background | `#fondo` | jpg, jpeg, png, webp | png with transparency | rembg (u2netp) |
+| Merge PDF | `#pdf` | 2 to 20 pdf, jpg, jpeg, png or webp | a single pdf | PyMuPDF |
+| Split PDF | `#pdf` | pdf and optional ranges | zip with one pdf per range or per page | PyMuPDF |
+| Organize pages | `#organizar` | pdf | pdf with pages reordered, rotated or removed | PyMuPDF and pdf.js (thumbnails) |
+| Compress PDF | `#comprimir` | pdf and level (low, medium, high) | lighter pdf | PyMuPDF |
+| Protect PDF | `#proteger` | pdf and password | pdf with a password (AES-256) or without it | PyMuPDF |
+| Photos to PDF | `#fotos` | 1 to 20 jpg, jpeg, png or webp | pdf, one photo per page | PyMuPDF |
+| Photos to Word | `#fotos` | 1 to 20 jpg, jpeg, png or webp | docx with the recognized text (OCR) | Tesseract |
+| Convert to Markdown | `#markdown` | xlsx, pdf, docx | md (one table per sheet for Excel) | markitdown |
 
-El límite por defecto es de 50 MB por envío, sumando todos los archivos.
+The default limit is 50 MB per upload, adding up all the files.
 
 ## Stack
 
-- **Backend**: Python 3.12, FastAPI, pytest y ruff.
-- **Frontend**: React 18, TypeScript, Vite y Vitest.
-- **Programas externos**: ffmpeg, LibreOffice (Writer y Calc) y Tesseract OCR (español e inglés).
-- **Producción**: Docker Compose en Coolify, con nginx delante de la API.
-- **Aplicaciones**: Go y WebView2 en Windows, Java y WebView en Android.
+- **Backend**: Python 3.12, FastAPI, pytest and ruff.
+- **Frontend**: React 18, TypeScript, Vite and Vitest.
+- **External programs**: ffmpeg, LibreOffice (Writer and Calc) and Tesseract OCR (Spanish and English).
+- **Production**: Docker Compose on Coolify, with nginx in front of the API.
+- **Apps**: Go and WebView2 on Windows, Java and WebView on Android.
 
-## Estructura
+## Structure
 
 ```
-specs/                    Constitución, escenarios Gherkin y contrato OpenAPI
+specs/                    Constitution, Gherkin scenarios and OpenAPI contract
 backend/
-  app/main.py             Crea la app y registra los routers en /api/v1
-  app/core/               Configuración, jobs, subidas y comprobaciones de seguridad
-  app/modules/            audio, documents, images, markdown y pdf (router.py y service.py)
-  tests/                  Tests de la API y de cada conversión
+  app/main.py             Creates the app and registers the routers under /api/v1
+  app/core/               Configuration, jobs, uploads and security checks
+  app/modules/            audio, documents, images, markdown and pdf (router.py and service.py)
+  tests/                  Tests for the API and each conversion
 frontend/
-  src/features/           Una carpeta por módulo, más la sección de descargas
-  src/components/         Piezas compartidas (zona de carga, lista de archivos, iconos)
-  src/hooks/              Seguimiento de un job y mensajes de error
-  src/theme/              Tema claro y oscuro
-  public/descargas/       Instalador de Windows y APK de Android publicados
-  nginx/                  Servidor web, límites por IP y cabeceras de seguridad
-apps/                     Código de las aplicaciones de Windows y Android
-.github/workflows/        CI, imagen de CI, despliegue y prueba de las aplicaciones
+  src/features/           One folder per module, plus the downloads section
+  src/components/         Shared pieces (dropzone, file list, icons)
+  src/hooks/              Job tracking and error messages
+  src/theme/              Light and dark themes
+  public/descargas/       Published Windows installer and Android APK
+  nginx/                  Web server, per-IP limits and security headers
+apps/                     Source code of the Windows and Android apps
+.github/workflows/        CI, CI image, deployment and app checks
 ```
 
-## Puesta en marcha
+## Getting started
 
-Necesitas Python 3.12, Node.js 20 y estos programas en el `PATH`. En Debian o Ubuntu:
+You need Python 3.12, Node.js 20 and these programs on the `PATH`. On Debian or Ubuntu:
 
 ```bash
 sudo apt install ffmpeg libreoffice-writer libreoffice-calc tesseract-ocr tesseract-ocr-spa
 ```
 
-Si falta alguno, la app arranca igual y solo fallan las herramientas que lo usan.
+If one is missing, the app still starts and only the tools that use it fail.
 
-**Backend**, en `http://localhost:8000` (documentación interactiva en `/docs`):
+**Backend**, at `http://localhost:8000` (interactive documentation at `/docs`):
 
 ```bash
 cd backend
@@ -89,7 +92,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-**Frontend**, en `http://localhost:5173` (envía `/api` a `localhost:8000`):
+**Frontend**, at `http://localhost:5173` (forwards `/api` to `localhost:8000`):
 
 ```bash
 cd frontend
@@ -97,39 +100,39 @@ npm install
 npm run dev
 ```
 
-Si el backend está en otra dirección, indícala con la variable `VITE_API_TARGET`.
+If the backend is at another address, set it with the `VITE_API_TARGET` variable.
 
 ## API
 
-El contrato completo está en [`specs/openapi.yaml`](specs/openapi.yaml). Todas las rutas empiezan por
-`/api/v1` y las de conversión reciben `multipart/form-data`.
+The full contract is in [`specs/openapi.yaml`](specs/openapi.yaml). Every route starts with `/api/v1` and
+the conversion routes take `multipart/form-data`.
 
-| Método | Ruta | Campos | Descripción |
+| Method | Route | Fields | Description |
 | --- | --- | --- | --- |
-| GET | `/health` | | Estado del servicio |
-| POST | `/audio/convert` | `file`, `target_format` | Convierte audio |
-| POST | `/documents/convert` | `file` | PDF a DOCX, o DOC, DOCX, XLS y XLSX a PDF |
-| POST | `/images/remove-background` | `file` | Quita el fondo de una imagen |
-| POST | `/images/to-pdf` | `files` (repetido) | Junta fotos en un PDF |
-| POST | `/images/to-docx` | `files` (repetido), `language` opcional: `spa`, `eng` o `spa+eng` (defecto) | Pasa el texto de las fotos a DOCX |
-| POST | `/markdown/convert` | `file` | XLSX, PDF o DOCX a Markdown |
-| POST | `/pdf/merge` | `files` (repetido) | Une PDF y fotos en el orden de subida |
-| POST | `/pdf/split` | `file`, `ranges` opcional, ej. `1-3,5` | Divide un PDF |
-| POST | `/pdf/organize` | `file`, `pages`, ej. `3,1:90,2` | Reordena, gira y quita páginas |
-| POST | `/pdf/compress` | `file`, `level` opcional: `low`, `medium` (defecto) o `high` | Comprime un PDF |
-| POST | `/pdf/protect` | `file`, `password` (1 a 40 caracteres) | Pone contraseña a un PDF |
-| POST | `/pdf/unlock` | `file`, `password` actual | Quita la contraseña de un PDF |
-| GET | `/jobs/{job_id}` | | Estado de un job |
-| GET | `/jobs/{job_id}/download` | | Descarga el resultado |
+| GET | `/health` | | Service status |
+| POST | `/audio/convert` | `file`, `target_format` | Converts audio |
+| POST | `/documents/convert` | `file` | PDF to DOCX, or DOC, DOCX, XLS and XLSX to PDF |
+| POST | `/images/remove-background` | `file` | Removes the background of an image |
+| POST | `/images/to-pdf` | `files` (repeated) | Puts photos together in a PDF |
+| POST | `/images/to-docx` | `files` (repeated), optional `language`: `spa`, `eng` or `spa+eng` (default) | Extracts the text of photos to DOCX |
+| POST | `/markdown/convert` | `file` | XLSX, PDF or DOCX to Markdown |
+| POST | `/pdf/merge` | `files` (repeated) | Merges PDFs and photos in upload order |
+| POST | `/pdf/split` | `file`, optional `ranges`, e.g. `1-3,5` | Splits a PDF |
+| POST | `/pdf/organize` | `file`, `pages`, e.g. `3,1:90,2` | Reorders, rotates and removes pages |
+| POST | `/pdf/compress` | `file`, optional `level`: `low`, `medium` (default) or `high` | Compresses a PDF |
+| POST | `/pdf/protect` | `file`, `password` (1 to 40 characters) | Adds a password to a PDF |
+| POST | `/pdf/unlock` | `file`, current `password` | Removes the password from a PDF |
+| GET | `/jobs/{job_id}` | | Status of a job |
+| GET | `/jobs/{job_id}/download` | | Downloads the result |
 
-### Flujo de un job
+### Job flow
 
-1. Cualquier `POST` de conversión devuelve `202` con `job_id` y `status: "queued"`.
-2. Consulta `GET /jobs/{job_id}` hasta que el estado sea `done` o `failed`.
-3. Con `done`, descarga el archivo desde `download_url`. La respuesta incluye `result_size` en bytes.
-   Con `failed`, el campo `error` trae el código del fallo.
+1. Any conversion `POST` returns `202` with `job_id` and `status: "queued"`.
+2. Poll `GET /jobs/{job_id}` until the status is `done` or `failed`.
+3. On `done`, download the file from `download_url`. The response includes `result_size` in bytes.
+   On `failed`, the `error` field holds the error code.
 
-Los jobs viven en la memoria del backend: si se reinicia, los que estaban en curso se pierden.
+Jobs live in the backend's memory: if it restarts, the ones in progress are lost.
 
 ```bash
 curl -F "file=@informe.pdf" -F "level=high" http://localhost:8000/api/v1/pdf/compress
@@ -137,56 +140,56 @@ curl http://localhost:8000/api/v1/jobs/JOB_ID
 curl -OJ http://localhost:8000/api/v1/jobs/JOB_ID/download
 ```
 
-### Errores
+### Errors
 
-Los errores HTTP usan `{"detail": {"code", "message"}}`:
+HTTP errors use `{"detail": {"code", "message"}}`:
 
-| Estado | Códigos |
+| Status | Codes |
 | --- | --- |
 | 404 | `job_not_found` |
 | 409 | `job_not_ready` |
 | 413 | `file_too_large` |
 | 422 | `unsupported_format`, `unsupported_language`, `unsupported_level`, `invalid_ranges`, `invalid_pages`, `invalid_password`, `not_enough_files`, `too_many_files` |
-| 429 | `rate_limited` (lo responde nginx) |
+| 429 | `rate_limited` (returned by nginx) |
 
-Un job en `failed` puede traer:
+A `failed` job can carry:
 
-| Código | Significado |
+| Code | Meaning |
 | --- | --- |
-| `invalid_file` | El archivo está dañado o no corresponde a su extensión |
-| `file_too_complex` | Supera los límites de píxeles, páginas o tamaño descomprimido |
-| `timeout` | La herramienta tardó más de lo permitido |
-| `password_protected` | Un DOCX o XLSX cifrado, o un PDF que se intenta comprimir, pide contraseña |
-| `page_out_of_range` | Se pidió una página que el PDF no tiene |
-| `no_text_found` | No se encontró texto en las fotos o en el documento |
-| `pdf_protected` | Se quiso poner contraseña a un PDF que ya tiene |
-| `not_protected` | Se quiso quitar la contraseña a un PDF que no tiene |
-| `wrong_password` | La contraseña indicada no es la del PDF |
-| `ocr_failed`, `conversion_error` | Falló el OCR o la conversión de audio |
-| `ffmpeg_unavailable`, `libreoffice_unavailable`, `tesseract_unavailable` | Falta ese programa en el servidor |
+| `invalid_file` | The file is damaged or does not match its extension |
+| `file_too_complex` | It exceeds the pixel, page or unpacked size limits |
+| `timeout` | The tool took longer than allowed |
+| `password_protected` | An encrypted DOCX or XLSX, or a PDF being compressed, asks for a password |
+| `page_out_of_range` | A page that the PDF does not have was requested |
+| `no_text_found` | No text was found in the photos or the document |
+| `pdf_protected` | Tried to add a password to a PDF that already has one |
+| `not_protected` | Tried to remove the password from a PDF that has none |
+| `wrong_password` | The password given is not the PDF's |
+| `ocr_failed`, `conversion_error` | The OCR or the audio conversion failed |
+| `ffmpeg_unavailable`, `libreoffice_unavailable`, `tesseract_unavailable` | That program is missing on the server |
 
-## Configuración
+## Configuration
 
-Variables de entorno del backend ([`backend/app/core/config.py`](backend/app/core/config.py)). También se
-leen de un archivo `.env`:
+Backend environment variables ([`backend/app/core/config.py`](backend/app/core/config.py)). They are also
+read from a `.env` file:
 
-| Variable | Defecto | Descripción |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `STORAGE_DIR` | `storage` | Carpeta de archivos temporales |
-| `MAX_UPLOAD_MB` | `50` | Tamaño máximo de un envío, en MB |
-| `MAX_FILES_PER_JOB` | `20` | Archivos como máximo en un job |
-| `FILE_TTL_MINUTES` | `30` | Minutos que se conservan un job y sus archivos |
-| `CORS_ORIGINS` | `["http://localhost:5173"]` | Orígenes permitidos (lista JSON) |
-| `MAX_CONCURRENT_JOBS` | `2` | Conversiones a la vez; el resto espera en `queued` |
-| `TOOL_TIMEOUT_SECONDS` | `180` | Tiempo máximo de cada programa externo |
-| `MAX_IMAGE_PIXELS` | `50000000` | Píxeles como máximo en una imagen |
-| `MAX_UNPACKED_MB` | `200` | Tamaño descomprimido máximo de un DOCX o XLSX |
-| `MAX_COMPRESSION_RATIO` | `100` | Relación de compresión máxima de un DOCX o XLSX |
-| `MAX_PDF_PAGES` | `1000` | Páginas como máximo en un PDF |
+| `STORAGE_DIR` | `storage` | Folder for temporary files |
+| `MAX_UPLOAD_MB` | `50` | Maximum size of an upload, in MB |
+| `MAX_FILES_PER_JOB` | `20` | Maximum number of files in a job |
+| `FILE_TTL_MINUTES` | `30` | Minutes a job and its files are kept |
+| `CORS_ORIGINS` | `["http://localhost:5173"]` | Allowed origins (JSON list) |
+| `MAX_CONCURRENT_JOBS` | `2` | Conversions at a time; the rest wait in `queued` |
+| `TOOL_TIMEOUT_SECONDS` | `180` | Maximum time for each external program |
+| `MAX_IMAGE_PIXELS` | `50000000` | Maximum number of pixels in an image |
+| `MAX_UNPACKED_MB` | `200` | Maximum unpacked size of a DOCX or XLSX |
+| `MAX_COMPRESSION_RATIO` | `100` | Maximum compression ratio of a DOCX or XLSX |
+| `MAX_PDF_PAGES` | `1000` | Maximum number of pages in a PDF |
 
-`docker-compose.yml` solo pasa al contenedor `MAX_UPLOAD_MB`, `FILE_TTL_MINUTES` y `CORS_ORIGINS`; para
-cambiar otra en producción hay que añadirla ahí. También acepta `BACKEND_CPUS` (`2`) y `BACKEND_MEMORY`
-(`2g`). Si subes `MAX_UPLOAD_MB`, sube también `client_max_body_size` en `frontend/nginx/default.conf`.
+`docker-compose.yml` only passes `MAX_UPLOAD_MB`, `FILE_TTL_MINUTES` and `CORS_ORIGINS` to the container; to
+change another one in production, add it there. It also accepts `BACKEND_CPUS` (`2`) and `BACKEND_MEMORY`
+(`2g`). If you raise `MAX_UPLOAD_MB`, also raise `client_max_body_size` in `frontend/nginx/default.conf`.
 
 ## Tests
 
@@ -201,80 +204,82 @@ cd frontend
 npm run lint && npm test && npm run build
 ```
 
-Los tests de conversión usan los programas reales. Los que necesitan ffmpeg, LibreOffice,
-Tesseract o rembg se omiten si no están instalados.
+The conversion tests use the real programs. Those that need ffmpeg, LibreOffice, Tesseract or rembg are
+skipped if they are not installed.
 
 ## Docker
 
-`docker-compose.yml` es el de producción: no publica puertos. El dominio se asigna solo al servicio
-`frontend` (puerto 8080) y el backend queda en la red interna.
+`docker-compose.yml` is the production one: it publishes no ports. The domain is assigned only to the
+`frontend` service (port 8080) and the backend stays on the internal network.
 
-Para probarlo en local, en `http://localhost:8080`:
+To try it locally, at `http://localhost:8080`:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 ```
 
-nginx sirve la web y hace de proxy de `/api`. La ruta `/docs` del backend no se expone. El modelo de
-rembg se descarga al construir la imagen, no en la primera petición.
+nginx serves the website and proxies `/api`. The backend's `/docs` route is not exposed. The rembg model is
+downloaded when the image is built, not on the first request.
 
-## Seguridad
+## Security
 
-Los archivos subidos nunca se ejecutan, solo se leen. El detalle está en la
-[constitución](specs/000-constitution.md):
+Uploaded files are never executed, only read. The details are in the
+[constitution](specs/000-constitution.md):
 
-- **Contenido real**: la firma del archivo se compara con su extensión antes de procesarlo.
-- **Bombas**: hay límites de píxeles, de páginas y de tamaño descomprimido.
-- **Recursos**: tiempo máximo por programa externo y como máximo 2 conversiones a la vez.
-- **Aislamiento**: el backend corre sin root ni capacidades de Linux, con límite de CPU, memoria y
-  procesos, y no se expone a internet.
-- **nginx**: 10 conversiones por minuto y por IP (con un margen de 5 seguidas), 55 MB por subida y
-  cabeceras de seguridad con CSP.
-- **Privacidad**: los archivos caducan a los 30 minutos y se borran al crearse el siguiente job. No se
-  registran contenidos ni contraseñas.
+- **Real content**: the file signature is compared with its extension before processing.
+- **Bombs**: there are limits on pixels, pages and unpacked size.
+- **Resources**: a maximum time per external program and at most 2 conversions at a time.
+- **Isolation**: the backend runs without root or Linux capabilities, with CPU, memory and process limits,
+  and is not exposed to the internet.
+- **nginx**: 10 conversions per minute per IP (with a burst of 5), 55 MB per upload and security headers
+  with CSP.
+- **Privacy**: files expire after 30 minutes and are deleted when the next job is created. Neither contents
+  nor passwords are logged.
 
-## CI y despliegue
+## CI and deployment
 
-| Workflow | Cuándo corre | Qué hace |
+| Workflow | When it runs | What it does |
 | --- | --- | --- |
-| `CI` | Pull requests y push a `main` | Lint, tests y build de backend y frontend |
-| `CI Image` | Cambios en las dependencias del backend o en `backend/ci.Dockerfile` | Publica la imagen que usa el CI |
-| `Deploy` | Cuando el CI pasa en `main`, o a mano | Pide a Coolify un nuevo despliegue |
-| `Apps` | Pull requests que tocan las aplicaciones o los instaladores, o a mano | Instala y abre la app en Windows y en un emulador de Android |
+| `CI` | Pull requests and pushes to `main` | Lint, tests and build of the backend and frontend |
+| `CI Image` | Changes to the backend dependencies or `backend/ci.Dockerfile` | Publishes the image the CI uses |
+| `Deploy` | When the CI passes on `main`, or manually | Asks Coolify for a new deployment |
+| `Apps` | Pull requests that touch the apps or the installers, or manually | Installs and opens the app on Windows and on an Android emulator |
 
-`Deploy` necesita estos valores en Settings > Secrets and variables > Actions. Si falta alguno, se
-detiene en "Verificar configuracion" y hay que desplegar desde el panel de Coolify:
+`Deploy` needs these values in Settings > Secrets and variables > Actions. If one is missing, it stops at
+"Verificar configuracion" and you have to deploy from the Coolify panel:
 
-- Variable `COOLIFY_URL`: dirección del panel de Coolify.
-- Variable `COOLIFY_APP_UUID`: UUID de la aplicación en Coolify.
-- Secreto `COOLIFY_TOKEN`: token de API de Coolify con permiso `deploy`.
+- Variable `COOLIFY_URL`: address of the Coolify panel.
+- Variable `COOLIFY_APP_UUID`: UUID of the application in Coolify.
+- Secret `COOLIFY_TOKEN`: Coolify API token with the `deploy` permission.
 
-Para un cambio que no toca código, como la documentación, añade `[skip ci]` al mensaje del commit y al
-título del pull request. Así no corre el CI y, sin CI, tampoco se despliega.
+For a change that does not touch code, such as documentation, add `[skip ci]` to the commit message and to
+the pull request title. That way the CI does not run and, without CI, nothing is deployed either.
 
-## Aplicaciones instalables
+## Installable apps
 
-La sección "Descarga Zuapi" de la web ofrece:
+The "Descarga Zuapi" section of the website offers:
 
-| Plataforma | Cómo se instala | Código |
+| Platform | How to install | Source |
 | --- | --- | --- |
-| Windows 10 u 11 | `Zuapi-Setup.exe`, sin permisos de administrador | `apps/windows/` (Go, WebView2, NSIS) |
-| Android 8 o posterior | `Zuapi.apk` | `apps/android/` (Java, WebView) |
-| iPhone y iPad | Safari > Compartir > Añadir a pantalla de inicio | `frontend/public/manifest.webmanifest` |
-| Mac y Linux | "Instalar Zuapi" en el menú de Chrome o Edge | `frontend/public/manifest.webmanifest` |
+| Windows 10 or 11 | `Zuapi-Setup.exe`, no administrator rights needed | `apps/windows/` (Go, WebView2, NSIS) |
+| Android 8 or later | `Zuapi.apk` | `apps/android/` (Java, WebView) |
+| iPhone and iPad | Safari > Share > Add to Home Screen | `frontend/public/manifest.webmanifest` |
+| Mac and Linux | "Install Zuapi" in the Chrome or Edge menu | `frontend/public/manifest.webmanifest` |
 
-Todas abren `https://zuapi.ttr.lat`: necesitan internet y reciben los cambios de la web sin publicar
-otra versión. Solo hay que regenerarlas si cambia algo en `apps/`:
+They all open `https://zuapi.ttr.lat`: they need internet and get the website's changes without publishing
+another version. They only have to be rebuilt if something changes in `apps/`:
 
-- **Windows**: ejecuta `apps/windows/build.sh` (Go, NSIS y Python con Pillow). El instalador no está
-  firmado, así que Windows puede mostrar un aviso al abrirlo.
-- **Android**: sube `versionCode` y ejecuta `apps/android/build.sh` con `ZUAPI_KEYSTORE` y
-  `ZUAPI_KEYSTORE_PASSWORD`. El APK se firma siempre con la misma clave, que nunca va en el repositorio.
+- **Windows**: run `apps/windows/build.sh` (Go, NSIS and Python with Pillow). The installer is not signed, so
+  Windows may show a warning when opening it.
+- **Android**: raise `versionCode` and run `apps/android/build.sh` with `ZUAPI_KEYSTORE` and
+  `ZUAPI_KEYSTORE_PASSWORD`. The APK is always signed with the same key, which never goes in the repository.
 
-Los dos scripts dejan el archivo nuevo en `frontend/public/descargas/`.
+Both scripts leave the new file in `frontend/public/descargas/`.
 
-## Método de trabajo
+## Way of working
 
-Spec-driven: nada se implementa sin una spec previa en `specs/`. El contrato HTTP vive en
-`specs/openapi.yaml` y cada escenario Gherkin de `specs/<modulo>/*.feature` tiene al menos un test. Las
-reglas para agentes de IA están en [`AGENTS.md`](AGENTS.md).
+Spec-driven: nothing is implemented without a prior spec in `specs/`. The HTTP contract lives in
+`specs/openapi.yaml` and each Gherkin scenario in `specs/<module>/*.feature` has at least one test. The rules
+for AI agents are in [`AGENTS.md`](AGENTS.md).
+
+The documentation is in English and Spanish. If you change one version, change the other in the same commit.
